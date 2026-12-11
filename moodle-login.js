@@ -1,11 +1,11 @@
 // OAuth 2 public client with PKCE S256. Fill these values from Moodle administration.
 const config = Object.freeze({
-  clientId: 'REMPLACER_PAR_CLIENT_ID',
+  clientId: '5cbf09bae6fdf143cbab4031408eb8da',
   authorize: 'https://enseignement.techno-melh.xyz/oauth2/authorize',
   token: 'https://enseignement.techno-melh.xyz/oauth2/token',
-  check: 'https://enseignement.techno-melh.xyz/api/rest/v2/local_appaccess/check/exemple',
-  // The actual URL of this index.html, registered exactly in Moodle.
-  redirectUri: 'https://techno-melh-xyz.github.io/REMPLACER/index.html',
+  check: 'https://enseignement.techno-melh.xyz/api/rest/v2/local_appaccess/check/gestion-classe',
+  // URI de rappel enregistrée exactement dans Moodle.
+  redirectUri: 'https://techno-melh-xyz.github.io/gestion-classe/',
   scope: 'local_appaccess:check'
 });
 const key = 'appaccess-pkce:' + config.clientId + ':' + config.redirectUri;
@@ -40,7 +40,7 @@ async function check() {
   if (res.status === 401 || res.status === 403) throw new Error('Accès refusé ou session expirée.');
   if (!res.ok) throw new Error('Vérification Moodle impossible (HTTP '+res.status+').');
   const data = await res.json();
-  if (data.allowed !== true) throw new Error('Votre compte Moodle n’est pas autorisé.');
+  if (data.allowed !== true || data.app !== 'gestion-classe') throw new Error('Votre compte Moodle n’est pas autorisé.');
   display(true, 'Moodle a confirmé votre autorisation.');
 }
 function fail(error) { generation++; token=null; expires=0; display(false,error instanceof Error?error.message:'Connexion impossible.'); }
