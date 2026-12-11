@@ -1,30 +1,45 @@
-// OAuth 2 public client with PKCE S256. Fill these values from Moodle administration.
+// Client OAuth 2 public avec PKCE S256. Aucun secret ni jeton persistant.
 const config = Object.freeze({
   clientId: '5cbf09bae6fdf143cbab4031408eb8da',
   authorize: 'https://enseignement.techno-melh.xyz/oauth2/authorize',
   token: 'https://enseignement.techno-melh.xyz/oauth2/token',
   check: 'https://enseignement.techno-melh.xyz/api/rest/v2/local_appaccess/check/gestion-classe',
-  // URI de rappel enregistrée exactement dans Moodle.
   redirectUri: 'https://techno-melh-xyz.github.io/gestion-classe/',
-  scope: 'local_appaccess:check'
+  scope: 'local_appaccess:check',
+  app: 'gestion-classe'
 });
 const key = 'appaccess-pkce:' + config.clientId + ':' + config.redirectUri;
-let token = null;
-let expires = 0;
-let generation = 0;
 const $ = id => document.getElementById(id);
-function display(allowed, message) {
+let token = null, expires = 0, generation = 0, busy = false;
+function display(allowed, message, kind = 'info') {
   $('status').textContent = message;
+  $('status').dataset.kind = kind;
   $('app').hidden = !allowed;
+  $('intro').hidden = allowed;
   $('login').hidden = allowed;
   $('logout').hidden = !allowed;
+}
+function setBusy(value) {
+  busy = value;
+  $('login').disabled = value;
+  $('check').disabled = value;
 }
 function b64(bytes) {
   return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
 }
 function random() { return b64(crypto.getRandomValues(new Uint8Array(32))); }
+function fail(error) {
+  generation++; token = null; expires = 0;
+  display(false, error instanceof Error ? error.message : 'Connexion impossible.', 'error');
+}
+async function request(url, options, stage) {
+  try {
+    return await fetch(url, {...options, credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(20000)});
+  } catch {
+    throw new Error(stage + ' : communication impossible avec Moodle. Vérifiez le réseau, les URL du routeur et les autorisations CORS.');
+  }
+}
 async function login() {
-  if (config.clientId.startsWith('REMPLACER') || config.redirectUri.includes('REMPLACER')) throw new Error('Configurer le Client ID et l’URL de retour.');
   const verifier = random(), state = random();
   const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   sessionStorage.setItem(key, JSON.stringify({verifier,state,created:Date.now()}));
@@ -35,15 +50,16 @@ async function login() {
 async function check() {
   const current = ++generation;
   if (!token || Date.now() >= expires) throw new Error('Session expirée : reconnectez-vous.');
-  const res = await fetch(config.check, {headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error'});
+  const res = await request(config.check, {headers:{Authorization:'Bearer '+token}}, 'Vérification des droits');
   if (current !== generation) return;
-  if (res.status === 401 || res.status === 403) throw new Error('Accès refusé ou session expirée.');
+  if (res.status === 401) throw new Error('Session Moodle non reconnue ou expirée. Reconnectez-vous.');
+  if (res.status === 403) throw new Error('Accès refusé : votre compte ou cette application n’est pas autorisé dans Moodle.');
   if (!res.ok) throw new Error('Vérification Moodle impossible (HTTP '+res.status+').');
   const data = await res.json();
-  if (data.allowed !== true || data.app !== 'gestion-classe') throw new Error('Votre compte Moodle n’est pas autorisé.');
-  display(true, 'Moodle a confirmé votre autorisation.');
+  if (current !== generation) return;
+  if (Date.now() >= expires || data.allowed !== true || data.app !== config.app) throw new Error('Moodle n’a pas confirmé votre droit d’accès.');
+  display(true, 'Accès autorisé par Moodle.', 'success');
 }
-function fail(error) { generation++; token=null; expires=0; display(false,error instanceof Error?error.message:'Connexion impossible.'); }
 async function callback() {
   const url = new URL(location.href);
   if (!url.searchParams.has('code') && !url.searchParams.has('error')) return;
@@ -52,17 +68,25 @@ async function callback() {
   for (const p of ['code','state','error','error_description','error_uri']) url.searchParams.delete(p);
   history.replaceState(null,'',url.pathname+url.search+url.hash);
   const pending = raw ? JSON.parse(raw) : null;
-  if (!pending || state !== pending.state || Date.now()-pending.created > 10*60*1000 || !code) throw new Error('Connexion annulée ou retour OAuth invalide.');
-  const result = await fetch(config.token,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',body:new URLSearchParams({grant_type:'authorization_code',client_id:config.clientId,redirect_uri:config.redirectUri,code,code_verifier:pending.verifier})});
+  if (!pending || state !== pending.state || Date.now()-pending.created > 10*60*1000 || !code) throw new Error('Connexion annulée ou retour OAuth invalide. Réessayez.');
+  display(false, 'Vérification de votre connexion Moodle…');
+  const result = await request(config.token,{method:'POST',body:new URLSearchParams({grant_type:'authorization_code',client_id:config.clientId,redirect_uri:config.redirectUri,code,code_verifier:pending.verifier})},'Échange du code OAuth');
   if (!result.ok) throw new Error('Échange du code OAuth impossible (HTTP '+result.status+').');
   const data = await result.json();
-  if (typeof data.access_token !== 'string' || String(data.token_type).toLowerCase() !== 'bearer' || !(Number(data.expires_in)>0)) throw new Error('Réponse OAuth invalide.');
+  if (typeof data.access_token !== 'string' || !data.access_token || String(data.token_type).toLowerCase() !== 'bearer' || !(Number(data.expires_in)>0) || !Number.isFinite(Number(data.expires_in))) throw new Error('Réponse OAuth invalide.');
   token=data.access_token; expires=Date.now()+Number(data.expires_in)*1000;
-  // No refresh token is retained. The access token stays in JS memory only.
   await check();
 }
-$('login').addEventListener('click',()=>login().catch(fail));
-$('check').addEventListener('click',()=>check().catch(fail));
-$('logout').addEventListener('click',()=>{sessionStorage.removeItem(key);fail(new Error('Session locale fermée. La session Moodle peut rester ouverte.'));});
-callback().catch(fail);
+async function run(action) {
+  if (busy) return;
+  setBusy(true);
+  try { await action(); } catch(error) { fail(error); } finally { setBusy(false); }
+}
+$('login').addEventListener('click',()=>run(login));
+$('check').addEventListener('click',()=>run(check));
+$('logout').addEventListener('click',()=>{
+  generation++; token=null; expires=0; sessionStorage.removeItem(key);
+  display(false,'Session locale fermée. Votre session Moodle peut rester ouverte.');
+});
+run(callback);
 setInterval(()=>{if(token && Date.now()>=expires)fail(new Error('Session expirée : reconnectez-vous.'));},1000);
