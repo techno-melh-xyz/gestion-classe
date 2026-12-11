@@ -50,7 +50,7 @@ async function login() {
 async function check() {
   const current = ++generation;
   if (!token || Date.now() >= expires) throw new Error('Session expirée : reconnectez-vous.');
-  const res = await request(config.check, {headers:{Authorization:'Bearer '+token}}, 'Vérification des droits');
+  const res = await request(config.check, {headers:{Accept:'application/json',Authorization:'Bearer '+token}}, 'Vérification des droits');
   if (current !== generation) return;
   if (res.status === 401) throw new Error('Session Moodle non reconnue ou expirée. Reconnectez-vous.');
   if (res.status === 403) throw new Error('Accès refusé : votre compte ou cette application n’est pas autorisé dans Moodle.');
