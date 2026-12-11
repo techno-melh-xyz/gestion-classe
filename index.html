@@ -1,3 +1,26 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Connexion Moodle — démonstration</title><style>body{font:16px system-ui;max-width:680px;margin:60px auto;padding:20px}button{padding:10px 18px;font:inherit;cursor:pointer}pre{white-space:pre-wrap} [hidden]{display:none!important}</style></head>
-<body><h1>Application réservée aux enseignants</h1><p id="status" role="status">Connexion Moodle nécessaire.</p><button id="login">Se connecter avec Moodle</button> <button id="logout" hidden>Fermer la session de démonstration</button><section id="app" hidden><h2>Accès autorisé</h2><p>Le serveur Moodle a confirmé vos droits. Cette page statique ne contient aucune donnée confidentielle.</p><button id="check">Vérifier de nouveau les droits</button></section><script type="module" src="./moodle-login.js"></script></body></html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://enseignement.techno-melh.xyz; base-uri 'none'; form-action 'none'">
+<title>Gestion de classe — MELH des Loges</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f3f8;color:#18253d;font:16px/1.6 system-ui,sans-serif;padding:24px}main{width:min(100%,620px);background:white;border:1px solid #dce3ed;border-radius:20px;box-shadow:0 12px 40px #192e4810;overflow:hidden}header{background:#193453;color:white;padding:25px 32px}header p{margin:0;color:#dce7f5;font-size:.85rem;letter-spacing:.045em}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;margin:8px 0 0}.content{padding:32px}h2{font-size:1.25rem;margin:0 0 12px}p{margin:0 0 18px}button{font:inherit;font-weight:650;border:1px solid transparent;border-radius:10px;padding:12px 19px;cursor:pointer;background:#24568d;color:white}button:disabled{opacity:.55;cursor:wait}button.secondary{color:#193453;background:white;border-color:#bac8d9}button:focus-visible,a:focus-visible{outline:3px solid #e8ad41;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:12px}#status{background:#edf2f8;padding:14px 16px;border-radius:10px;overflow-wrap:anywhere}#status[data-kind="success"]{background:#e8f4eb;color:#184d2b}#status[data-kind="error"]{background:#fff0ed;color:#8f2f25}footer{border-top:1px solid #e1e7ef;padding:18px 32px;font-size:.85rem;color:#516078}a{color:#24568d}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><p>MAISON D’ÉDUCATION DES LOGES · ESPACE ENSEIGNANTS</p><h1>Gestion de classe</h1></header>
+<div class="content">
+<section id="intro"><h2>Connexion avec votre compte Moodle</h2><p>Cette application est destinée aux personnels autorisés. Utilisez votre compte Moodle habituel : aucun mot de passe n’est demandé sur GitHub.</p></section>
+<p id="status" role="status" aria-live="polite">Connexion Moodle nécessaire.</p>
+<div class="actions"><button id="login" type="button" disabled>Se connecter avec Moodle</button><button id="logout" type="button" class="secondary" hidden>Fermer la session locale</button></div>
+<section id="app" hidden><h2>Bienvenue dans Gestion de classe</h2><p>L’autorisation Moodle a été confirmée. L’espace de travail sera ajouté ultérieurement.</p><button id="check" type="button" class="secondary">Vérifier de nouveau mes droits</button></section>
+<noscript>Activez JavaScript pour utiliser la connexion Moodle.</noscript>
+</div>
+<footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
+</main>
+<script type="module" src="./moodle-login.js?v=2"></script>
+</body></html>
