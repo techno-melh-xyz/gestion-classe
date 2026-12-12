@@ -65,10 +65,12 @@ details p{margin:10px 0}
 <div class="scroll"><table aria-label="Emploi du temps hebdomadaire"></table></div>
 <p id="source"></p>
 <details><summary>Calendrier PRONOTE et droits Moodle</summary>
-<p>Dans <a href="https://0783122v.index-education.net/" target="_blank" rel="noopener noreferrer">PRONOTE</a>, ouvrez Mes données → Compte → Export au format iCal. Sélectionnez votre emploi du temps et copiez le lien de synchronisation.</p>
+<p>Dans <a href="https://0783122v.index-education.net/pronote/professeur.html" target="_blank" rel="noopener noreferrer">PRONOTE · Espace Professeur</a>, ouvrez Mes données → Compte → Export au format iCal. Sélectionnez votre emploi du temps et copiez le lien de synchronisation.</p>
 <label for="ical">Lien privé iCal · session en cours uniquement</label>
 <input type="password" id="ical" autocomplete="off" style="padding:9px;width:min(100%,320px)" placeholder="https://0783122v.index-education.net/…">
-<button id="sync">Synchroniser</button>
+<button id="download">Télécharger le calendrier</button>
+<button id="sync">Tester la synchronisation directe</button>
+<p>Votre établissement ne permet actuellement pas la lecture directe depuis ce site. Téléchargez le calendrier, puis choisissez « Ouvrir un fichier .ics ». Pour actualiser les cours, remplacez le fichier par un nouvel export.</p>
 <p id="notice" role="status"></p>
 <p>Ouvrez un export iCalendar (.ics) avec des cours datés pour afficher les horaires réels. Le fichier reste sur cet appareil. Si votre navigateur permet le suivi du fichier, les modifications sont relues chaque minute pendant la session. Pour recevoir les changements de PRONOTE, le fichier doit lui-même être actualisé.</p>
 <button id="open">Ouvrir un fichier .ics</button><input type="file" id="file" accept=".ics" hidden>
@@ -81,6 +83,6 @@ details p{margin:10px 0}
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=3"></script>
-<script type="module" src="./planning.js?v=2"></script>
+<script type="module" src="./planning.js?v=3"></script>
 </body></html>
 
