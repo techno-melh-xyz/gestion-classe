@@ -19,20 +19,22 @@ nav strong{font-size:19px}
 #app button{font-size:14px;padding:6px 13px;border-radius:7px;background:white;border-color:#cfdae1;color:#244451}
 #app button:hover,#app #home{background:#def6ef;color:#075e54}
 #app #logout{background:transparent;color:white;border-color:#819da5}
-.board{width:min(96%,1550px);margin:18px auto;color:#183746}
-.line{margin-bottom:10px}
-.line h2{margin:0 auto 0 0;font-size:24px}
-#range{margin-right:auto;padding:5px 10px;border-radius:6px}
+.board{width:min(96%,1550px);margin:10px auto;color:#183746}
+.line{margin-bottom:4px;gap:6px 12px}
+.legend,.controls{display:flex;align-items:center;gap:5px}
+.controls{margin-left:auto}
+.line h2{margin:0;font-size:22px}
+#range{margin-right:auto;font-size:14px;padding:4px 9px;border-radius:6px}
 .line span,#weeks button{font-size:13px;border-radius:5px;padding:3px 9px}
 #app .odd{background:#e5e9ff;color:#394599}
 #app .even{background:#cff3e9;color:#09584e}
 #app .off{background:#e3e7ed;color:#566270}
 #weeks,.scroll{overflow:auto}
-#weeks{display:flex;gap:4px;padding:5px 4px 11px}
-#weeks button{min-width:69px;padding:4px;border:0}
+#weeks{display:flex;gap:4px;padding:4px 4px 7px}
+#app #weeks button{min-width:69px;padding:3px;line-height:1.25;border:0}
 #weeks small{display:block;font-weight:500}
 #weeks .iso{background:#f8fafc;color:#45586f;border-radius:4px;font-size:12px;padding:2px 0}
-#weeks .school{display:block;font-size:18px;line-height:1.35}
+#weeks .school{display:block;font-size:17px;line-height:1.2}
 #weeks [aria-pressed=true] .school{font-weight:850}
 #weeks [aria-pressed=true]{outline:2px solid #163745;outline-offset:1px}
 .scroll,details{background:white;border:1px solid #d5dfe6;border-radius:12px}
@@ -62,8 +64,7 @@ details p{margin:10px 0}
 <section id="app" hidden>
 <nav aria-label="Menu principal"><strong>Gestion de classe</strong><button id="home" aria-current="page">Emploi du temps</button><span id="session"></span></nav>
 <div class="board">
-<div class="line"><h2>Mon emploi du temps</h2><button id="today">Aujourd’hui</button><button id="prev" aria-label="Semaine précédente">‹</button><button id="next" aria-label="Semaine suivante">›</button></div>
-<div class="line"><strong id="range" aria-live="polite"></strong><span class="even">SP</span><span class="odd">SI</span><span class="off">F · Vacances</span></div>
+<div class="line"><h2>Mon emploi du temps</h2><strong id="range" aria-live="polite"></strong><div class="legend"><span class="even">SP</span><span class="odd">SI</span><span class="off">F · Vacances</span></div><div class="controls"><button id="today">Aujourd’hui</button><button id="prev" aria-label="Semaine précédente">‹</button><button id="next" aria-label="Semaine suivante">›</button></div></div>
 <div id="weeks" aria-label="ISO 8601 puis semaine scolaire et date du lundi"></div>
 <div class="scroll"><table aria-label="Emploi du temps hebdomadaire"></table></div>
 <p id="source"></p>
