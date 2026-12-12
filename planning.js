@@ -13,8 +13,9 @@ function iso(w){
   const year=new Date(thursday).getUTCFullYear();
   return 1+Math.floor((thursday-Date.UTC(year,0,1))/(7*day));
 }
-const kind = w => iso(w)%2?'odd':'even';
-const parity = w => iso(w)%2?'impaire':'paire';
+const kind = w => holidays.has(w)?'off':w%2?'even':'odd';
+const cycle = w => holidays.has(w)?'Vacances':w%2?'SP':'SI';
+const period = w => 'du '+date(monday(w),{dateStyle:'short'})+' au '+date(monday(w)+6*day,{dateStyle:'short'});
 const monday = w => start+(w-1)*7*day;
 let week=current(), events=null, revision=0, timer;
 const hours = ['08:05','09:00','10:15','11:10','12:05','13:00','13:55',
@@ -49,7 +50,7 @@ function render(w){
   const first=monday(week), type=week%2?'odd':'even';
   $('prev').disabled=week===1;
   $('next').disabled=week===44;
-  $('range').textContent='Semaine '+iso(week)+' · '+parity(week)+(holidays.has(week)?' · Vacances':'')+'  |  '+date(first+day,{day:'numeric',month:'long'})+' – '+date(first+4*day,{day:'numeric',month:'long',year:'numeric'});
+  $('range').textContent='Semaine scolaire '+week+' · '+cycle(week)+' · '+period(week);
   $('range').className=kind(week);
   const strip=$('weeks');
   for(const b of strip.children)b.setAttribute('aria-pressed',String(+b.value===week));
@@ -94,10 +95,11 @@ for(let w=1;w<=44;w++){
   const b=document.createElement('button');
   b.value=w;
   b.className=kind(w);
-  b.textContent=String(iso(w))+(holidays.has(w)?' · F':'');
-  b.title='Semaine '+iso(w)+' '+parity(w)+' · du '+date(monday(w),{dateStyle:'medium'})+' au '+date(monday(w)+6*day,{dateStyle:'medium'});
-  b.setAttribute('aria-label',b.title+(holidays.has(w)?', vacances':''));
+  cell(b,'small','ISO '+iso(w),'iso');
+  cell(b,'strong',String(w)+(holidays.has(w)?' · F':''),'school');
   cell(b,'small',date(monday(w),{day:'numeric',month:'short'}));
+  b.title='Semaine scolaire '+w+' · '+cycle(w)+' · '+period(w)+' · ISO 8601 : '+iso(w);
+  b.setAttribute('aria-label',b.title);
   b.onclick=()=>render(w);
   $('weeks').append(b);
 }

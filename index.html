@@ -31,6 +31,9 @@ nav strong{font-size:19px}
 #weeks{display:flex;gap:4px;padding:5px 4px 11px}
 #weeks button{min-width:69px;padding:4px;border:0}
 #weeks small{display:block;font-weight:500}
+#weeks .iso{background:#f8fafc;color:#45586f;border-radius:4px;font-size:12px;padding:2px 0}
+#weeks .school{display:block;font-size:18px;line-height:1.35}
+#weeks [aria-pressed=true] .school{font-weight:850}
 #weeks [aria-pressed=true]{outline:2px solid #163745;outline-offset:1px}
 .scroll,details{background:white;border:1px solid #d5dfe6;border-radius:12px}
 table{width:100%;min-width:640px;border-spacing:0;table-layout:fixed;font-size:14px}
@@ -60,8 +63,8 @@ details p{margin:10px 0}
 <nav aria-label="Menu principal"><strong>Gestion de classe</strong><button id="home" aria-current="page">Emploi du temps</button><span id="session"></span></nav>
 <div class="board">
 <div class="line"><h2>Mon emploi du temps</h2><button id="today">Aujourd’hui</button><button id="prev" aria-label="Semaine précédente">‹</button><button id="next" aria-label="Semaine suivante">›</button></div>
-<div class="line"><strong id="range" aria-live="polite"></strong><span class="odd">Impaire</span><span class="even">Paire</span><span class="off">F · Vacances</span></div>
-<div id="weeks" aria-label="Semaines ISO · date du lundi"></div>
+<div class="line"><strong id="range" aria-live="polite"></strong><span class="even">SP</span><span class="odd">SI</span><span class="off">F · Vacances</span></div>
+<div id="weeks" aria-label="ISO 8601 puis semaine scolaire et date du lundi"></div>
 <div class="scroll"><table aria-label="Emploi du temps hebdomadaire"></table></div>
 <p id="source"></p>
 <details><summary>Calendrier PRONOTE et droits Moodle</summary>
@@ -79,6 +82,6 @@ details p{margin:10px 0}
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=6"></script>
-<script type="module" src="./planning.js?v=6"></script>
+<script type="module" src="./planning.js?v=7"></script>
 </body></html>
 
