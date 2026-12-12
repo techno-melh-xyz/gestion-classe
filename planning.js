@@ -136,12 +136,21 @@ async function load(getFile,watch,remote=false){
   await refresh();
   if(watch && id===revision && events)timer=setInterval(refresh,remote?900000:60000);
 }
-if($('sync')) $('sync').onclick=()=>{
+function calendarAction(download){
   const input=$('ical').value.trim().replace(/^webcal:/i,'https:');
   let url;
   try { url=new URL(input); } catch {}
-  if(!url || url.origin!=='https://0783122v.index-education.net' || url.protocol!=='https:' || url.username || url.password || url.pathname==='/'){
+  if(!url || url.origin!=='https://0783122v.index-education.net' || url.protocol!=='https:' || url.username || url.password || url.pathname!=='/pronote/ical/mesinformations.ics' || !url.searchParams.get('icalsecurise')){
     $('notice').textContent='Utilisez le lien iCal privé de votre établissement.';
+    return;
+  }
+  if(download){
+    const link=document.createElement('a');
+    link.href=url.href;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.click();
+    $('notice').textContent='Ouvrez ensuite le fichier .ics téléchargé.';
     return;
   }
   load(async()=>{
@@ -152,6 +161,8 @@ if($('sync')) $('sync').onclick=()=>{
     throw Error('Accès direct impossible. Vérifiez le lien ou ouvrez le fichier .ics si PRONOTE bloque les accès externes (CORS).');
   },true,true);
 };
+if($('sync')) $('sync').onclick=()=>calendarAction(false);
+if($('download')) $('download').onclick=()=>calendarAction(true);
 $('open').onclick=async()=>{
   if(!window.showOpenFilePicker)return $('file').click();
   const id=revision;
