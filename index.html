@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://enseignement.techno-melh.xyz; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://enseignement.techno-melh.xyz https://0783122v.index-education.net; base-uri 'none'; form-action 'none'">
 <title>Gestion de classe — MELH des Loges</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f3f8;color:#18253d;font:16px/1.6 system-ui,sans-serif;padding:24px}main{width:min(100%,620px);background:white;border:1px solid #dce3ed;border-radius:20px;box-shadow:0 12px 40px #192e4810;overflow:hidden}header{background:#193453;color:white;padding:25px 32px}header p{margin:0;color:#dce7f5;font-size:.85rem;letter-spacing:.045em}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;margin:8px 0 0}.content{padding:32px}h2{font-size:1.25rem;margin:0 0 12px}p{margin:0 0 18px}button{font:inherit;font-weight:650;border:1px solid transparent;border-radius:10px;padding:12px 19px;cursor:pointer;background:#24568d;color:white}button:disabled{opacity:.55;cursor:wait}button.secondary{color:#193453;background:white;border-color:#bac8d9}button:focus-visible,a:focus-visible{outline:3px solid #e8ad41;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:12px}#status{background:#edf2f8;padding:14px 16px;border-radius:10px;overflow-wrap:anywhere}#status[data-kind="success"]{background:#e8f4eb;color:#184d2b}#status[data-kind="error"]{background:#fff0ed;color:#8f2f25}footer{border-top:1px solid #e1e7ef;padding:18px 32px;font-size:.85rem;color:#516078}a{color:#24568d}[hidden]{display:none!important}
@@ -33,7 +33,7 @@ nav strong{font-size:19px}
 #weeks small{display:block;font-weight:500}
 #weeks [aria-pressed=true]{outline:2px solid #163745;outline-offset:1px}
 .scroll,details{background:white;border:1px solid #d5dfe6;border-radius:12px}
-table{width:100%;min-width:735px;border-spacing:0;table-layout:fixed;font-size:14px}
+table{width:100%;min-width:640px;border-spacing:0;table-layout:fixed;font-size:14px}
 th,td{text-align:center;border-right:1px solid #dae2e8;border-bottom:1px solid #dae2e8;padding:3px;overflow-wrap:anywhere;white-space:pre-line}
 th:first-child{width:64px;color:#516678;font-size:12px}
 thead th{padding:9px;text-transform:capitalize}
@@ -65,17 +65,22 @@ details p{margin:10px 0}
 <div class="scroll"><table aria-label="Emploi du temps hebdomadaire"></table></div>
 <p id="source"></p>
 <details><summary>Calendrier PRONOTE et droits Moodle</summary>
+<p>Dans <a href="https://0783122v.index-education.net/" target="_blank" rel="noopener noreferrer">PRONOTE</a>, ouvrez Mes données → Compte → Export au format iCal. Sélectionnez votre emploi du temps et copiez le lien de synchronisation.</p>
+<label for="ical">Lien privé iCal · session en cours uniquement</label>
+<input type="password" id="ical" autocomplete="off" style="padding:9px;width:min(100%,320px)" placeholder="https://0783122v.index-education.net/…">
+<button id="sync">Synchroniser</button>
+<p id="notice" role="status"></p>
 <p>Ouvrez un export iCalendar (.ics) avec des cours datés pour afficher les horaires réels. Le fichier reste sur cet appareil. Si votre navigateur permet le suivi du fichier, les modifications sont relues chaque minute pendant la session. Pour recevoir les changements de PRONOTE, le fichier doit lui-même être actualisé.</p>
 <button id="open">Ouvrir un fichier .ics</button><input type="file" id="file" accept=".ics" hidden>
 <button id="reset">Revenir aux semaines types</button>
 <button id="check">Vérifier mes droits Moodle</button>
-<p id="notice" role="status"></p></details>
+</details>
 </div></section>
 <noscript>Activez JavaScript pour utiliser la connexion Moodle.</noscript>
 </div>
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=3"></script>
-<script type="module" src="./planning.js"></script>
+<script type="module" src="./planning.js?v=2"></script>
 </body></html>
 
