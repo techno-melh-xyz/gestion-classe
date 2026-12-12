@@ -8,6 +8,45 @@
 <title>Gestion de classe — MELH des Loges</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f3f8;color:#18253d;font:16px/1.6 system-ui,sans-serif;padding:24px}main{width:min(100%,620px);background:white;border:1px solid #dce3ed;border-radius:20px;box-shadow:0 12px 40px #192e4810;overflow:hidden}header{background:#193453;color:white;padding:25px 32px}header p{margin:0;color:#dce7f5;font-size:.85rem;letter-spacing:.045em}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;margin:8px 0 0}.content{padding:32px}h2{font-size:1.25rem;margin:0 0 12px}p{margin:0 0 18px}button{font:inherit;font-weight:650;border:1px solid transparent;border-radius:10px;padding:12px 19px;cursor:pointer;background:#24568d;color:white}button:disabled{opacity:.55;cursor:wait}button.secondary{color:#193453;background:white;border-color:#bac8d9}button:focus-visible,a:focus-visible{outline:3px solid #e8ad41;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:12px}#status{background:#edf2f8;padding:14px 16px;border-radius:10px;overflow-wrap:anywhere}#status[data-kind="success"]{background:#e8f4eb;color:#184d2b}#status[data-kind="error"]{background:#fff0ed;color:#8f2f25}footer{border-top:1px solid #e1e7ef;padding:18px 32px;font-size:.85rem;color:#516078}a{color:#24568d}[hidden]{display:none!important}
+body:has(#app:not([hidden])){display:block;padding:0}
+main:has(#app:not([hidden])){width:100%;border:0;border-radius:0;background:transparent;box-shadow:none}
+main:has(#app:not([hidden])) :is(header,#status,footer){display:none}
+.content:has(#app:not([hidden])){padding:0}
+nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{background:#123d48;color:white;padding:10px 3%;gap:24px}
+nav strong{font-size:19px}
+#session,h2{margin-left:auto}
+#app button{font-size:14px;padding:6px 13px;border-radius:7px;background:white;border-color:#cfdae1;color:#244451}
+#app button:hover,#app #home{background:#def6ef;color:#075e54}
+#app #logout{background:transparent;color:white;border-color:#819da5}
+.board{width:min(96%,1550px);margin:18px auto;color:#183746}
+.line{margin-bottom:10px}
+.line h2{margin:0 auto 0 0;font-size:24px}
+#range{margin-right:auto}
+.line span,#weeks button{font-size:13px;border-radius:5px;padding:3px 9px}
+#app .odd{background:#e5e9ff;color:#394599}
+#app .even{background:#cff3e9;color:#09584e}
+#app .off{background:#e3e7ed;color:#566270}
+#weeks,.scroll{overflow:auto}
+#weeks{display:flex;gap:4px;padding:5px 4px 11px}
+#weeks button{min-width:43px;padding:4px;border:0}
+#weeks small{display:block;font-weight:500}
+#weeks [aria-pressed=true]{outline:2px solid #163745;outline-offset:1px}
+.scroll,details{background:white;border:1px solid #d5dfe6;border-radius:12px}
+table{width:100%;min-width:735px;border-spacing:0;table-layout:fixed;font-size:14px}
+th,td{text-align:center;border-right:1px solid #dae2e8;border-bottom:1px solid #dae2e8;padding:3px;overflow-wrap:anywhere;white-space:pre-line}
+th:first-child{width:64px;color:#516678;font-size:12px}
+thead th{padding:9px;text-transform:capitalize}
+th.current{background:#126b66;color:white}
+td{height:51px;background:#f4f7fa;color:#a6b4c1}
+td.course,td.alert{background:#fff9da;color:#454221;border-left:4px solid #e4c54b;font-weight:650}
+td small{display:block;font-size:11px;letter-spacing:.06em;font-weight:500}
+td.alert{color:#a12729;background:#fff0ee;border-color:#db6861}
+td.closed{background:repeating-linear-gradient(135deg,#edf1f5 0 6px,#dae2ea 6px 7px)}
+#source,details{font-size:14px;color:#496073;margin:10px 0}
+details{padding:10px 16px}summary{cursor:pointer;font-weight:600}
+details p{margin:10px 0}
+@media(max-width:700px){nav{gap:8px}nav strong{width:100%}.line h2,#range{width:100%}#app button{padding:6px 8px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -17,10 +56,26 @@
 <section id="intro"><h2>Connexion avec votre compte Moodle</h2><p>Cette application est destinée aux personnels autorisés. Utilisez votre compte Moodle habituel : aucun mot de passe n’est demandé sur GitHub.</p></section>
 <p id="status" role="status" aria-live="polite">Connexion Moodle nécessaire.</p>
 <div class="actions"><button id="login" type="button" disabled>Se connecter avec Moodle</button><button id="logout" type="button" class="secondary" hidden>Fermer la session locale</button></div>
-<section id="app" hidden><h2>Bienvenue dans Gestion de classe</h2><p>L’autorisation Moodle a été confirmée. L’espace de travail sera ajouté ultérieurement.</p><button id="check" type="button" class="secondary">Vérifier de nouveau mes droits</button></section>
+<section id="app" hidden>
+<nav aria-label="Menu principal"><strong>Gestion de classe</strong><button id="home" aria-current="page">Emploi du temps</button><span id="session"></span></nav>
+<div class="board">
+<div class="line"><h2>Mon emploi du temps</h2><button id="today">Aujourd’hui</button><button id="prev" aria-label="Semaine précédente">‹</button><button id="next" aria-label="Semaine suivante">›</button></div>
+<div class="line"><strong id="range" aria-live="polite"></strong><span class="odd">Impaire</span><span class="even">Paire</span><span class="off">F · Vacances</span></div>
+<div id="weeks" aria-label="Semaines scolaires"></div>
+<div class="scroll"><table aria-label="Emploi du temps hebdomadaire"></table></div>
+<p id="source"></p>
+<details><summary>Calendrier PRONOTE et droits Moodle</summary>
+<p>Ouvrez un export iCalendar (.ics) avec des cours datés pour afficher les horaires réels. Le fichier reste sur cet appareil. Si votre navigateur permet le suivi du fichier, les modifications sont relues chaque minute pendant la session. Pour recevoir les changements de PRONOTE, le fichier doit lui-même être actualisé.</p>
+<button id="open">Ouvrir un fichier .ics</button><input type="file" id="file" accept=".ics" hidden>
+<button id="reset">Revenir aux semaines types</button>
+<button id="check">Vérifier mes droits Moodle</button>
+<p id="notice" role="status"></p></details>
+</div></section>
 <noscript>Activez JavaScript pour utiliser la connexion Moodle.</noscript>
 </div>
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=3"></script>
+<script type="module" src="./planning.js"></script>
 </body></html>
+
