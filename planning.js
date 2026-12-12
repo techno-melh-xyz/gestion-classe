@@ -1,4 +1,4 @@
-import {fetchCalendar} from './moodle-login.js?v=4';
+import {fetchCalendar} from './moodle-login.js?v=6';
 const $ = id => document.getElementById(id);
 const day = 86400000;
 const start = Date.UTC(2026,7,31);
@@ -7,7 +7,14 @@ const paris = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',dateStyle
 const today = () => Date.parse(paris.format(new Date()).slice(0,10));
 const current = () => Math.floor((today()-start)/(7*day))+1;
 const holidays = new Set([8,9,17,18,24,25,32,33]);
-const kind = w => holidays.has(w)?'off':w%2?'odd':'even';
+// Les semaines scolaires déterminent les cours. Le jeudi fixe l’année ISO.
+function iso(w){
+  const thursday=monday(w)+3*day;
+  const year=new Date(thursday).getUTCFullYear();
+  return 1+Math.floor((thursday-Date.UTC(year,0,1))/(7*day));
+}
+const kind = w => iso(w)%2?'odd':'even';
+const parity = w => iso(w)%2?'impaire':'paire';
 const monday = w => start+(w-1)*7*day;
 let week=current(), events=null, revision=0, timer;
 const hours = ['08:05','09:00','10:15','11:10','12:05','13:00','13:55',
@@ -39,10 +46,11 @@ function cell(row,tag,value,css=''){
 }
 function render(w){
   week=Math.max(1,Math.min(44,w));
-  const first=monday(week), type=kind(week);
+  const first=monday(week), type=week%2?'odd':'even';
   $('prev').disabled=week===1;
   $('next').disabled=week===44;
-  $('range').textContent='Semaine '+week+' · '+({odd:'impaire',even:'paire',off:'vacances'})[type]+'  |  '+date(first+day,{day:'numeric',month:'long'})+' – '+date(first+4*day,{day:'numeric',month:'long',year:'numeric'});
+  $('range').textContent='Semaine '+iso(week)+' · '+parity(week)+(holidays.has(week)?' · Vacances':'')+'  |  '+date(first+day,{day:'numeric',month:'long'})+' – '+date(first+4*day,{day:'numeric',month:'long',year:'numeric'});
+  $('range').className=kind(week);
   const strip=$('weeks');
   for(const b of strip.children)b.setAttribute('aria-pressed',String(+b.value===week));
   const selected=strip.children[week-1];
@@ -50,16 +58,16 @@ function render(w){
   const table=document.querySelector('table');
   table.replaceChildren();
   const head=table.createTHead().insertRow();
-  cell(head,'th','Heure');
+  cell(head,'th','Horaires');
   for(let d=1;d<5;d++){
     const ms=first+d*day;
     cell(head,'th',date(ms,{weekday:'long',day:'numeric',month:'short'}),ms===today()?'current':'');
   }
   const body=table.createTBody();
   const list=events?.filter(e=>e.day>=first+day && e.day<first+5*day);
-  const slots = !list && type==='off' ? [] :
+  const slots = 
     [...new Set([...hours, ...(list || []).map(e=>e.time)])].sort();
-  if(!slots.length)cell(body.insertRow(),'td',events?'Aucun cours dans cet export pour cette semaine.':'Vacances scolaires').colSpan=5;
+
   for(const time of slots){
     const s=hours.indexOf(time)+1;
     const row=body.insertRow();
@@ -70,6 +78,7 @@ function render(w){
         cell(row,'td',matches.map(e=>e.label).join('\n')||'—',matches.length?'course':'');
         continue;
       }
+      if(holidays.has(week)){cell(row,'td','—');continue;}
       const alert=exception(d,s), label=alert||patterns[type][d]?.[s];
       const td=cell(row,'td',label||'—',alert==='À confirmer'?'':alert?'alert':label?'course':d===2&&s>=7?'closed':'');
       if(label){
@@ -79,16 +88,16 @@ function render(w){
       }
     }
   }
-  $('source').textContent=list?.length===0?'Aucun cours dans le calendrier pour cette semaine. ':events?$('notice').textContent+' · Calendrier · Horaires de Paris · Du mardi au vendredi':'Semaines types d’après les captures des 8 et 15 décembre 2026 · Les changements ponctuels connus figurent en semaine 16.';
+  $('source').textContent=list?.length===0?'Aucun cours dans le calendrier pour cette semaine. ':events?$('notice').textContent+' · Calendrier · Horaires de Paris · Du mardi au vendredi':'Semaines types d’après les captures des 8 et 15 décembre 2026 · Changements ponctuels du 15 au 18 décembre 2026.';
 }
 for(let w=1;w<=44;w++){
   const b=document.createElement('button');
   b.value=w;
   b.className=kind(w);
-  b.textContent=holidays.has(w)?'F':w;
-  b.title='Semaine '+w+' du '+date(monday(w)+day,{dateStyle:'long'});
-  b.setAttribute('aria-label',b.title+(holidays.has(w)?', vacances':w%2?', impaire':', paire'));
-  cell(b,'small',date(monday(w)+day,{month:'short'}));
+  b.textContent=String(iso(w))+(holidays.has(w)?' · F':'');
+  b.title='Semaine '+iso(w)+' '+parity(w)+' · du '+date(monday(w),{dateStyle:'medium'})+' au '+date(monday(w)+6*day,{dateStyle:'medium'});
+  b.setAttribute('aria-label',b.title+(holidays.has(w)?', vacances':''));
+  cell(b,'small',date(monday(w),{day:'numeric',month:'short'}));
   b.onclick=()=>render(w);
   $('weeks').append(b);
 }

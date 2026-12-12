@@ -1,4 +1,4 @@
-// Client OAuth 2 public avec PKCE S256. Aucun secret ni jeton persistant.
+// Client OAuth 2 public avec PKCE S256. Jeton temporaire limité à la session de cet onglet.
 const config = Object.freeze({
   clientId: '5cbf09bae6fdf143cbab4031408eb8da',
   authorize: 'https://enseignement.techno-melh.xyz/oauth2/authorize',
@@ -9,6 +9,24 @@ const config = Object.freeze({
   app: 'gestion-classe'
 });
 const key = 'appaccess-pkce:' + config.clientId + ':' + config.redirectUri;
+const sessionKey='gestion-classe:oauth:'+config.clientId;
+function clearSession(){
+  try {sessionStorage.removeItem(sessionKey);} catch {}
+}
+async function resume(){
+  const raw=sessionStorage.getItem(sessionKey);
+  if(!raw)return;
+  const saved=JSON.parse(raw);
+  if(!saved || typeof saved.token!=='string' || !saved.token ||
+      !Number.isFinite(saved.expires) || saved.expires<=Date.now() || saved.scope!==config.scope){
+    clearSession();
+    return;
+  }
+  token=saved.token;
+  expires=saved.expires;
+  display(false,'Vérification de la session Moodle…');
+  await check();
+}
 const $ = id => document.getElementById(id);
 let token = null, expires = 0, generation = 0, busy = false;
 function display(allowed, message, kind = 'info') {
@@ -29,6 +47,7 @@ function b64(bytes) {
 }
 function random() { return b64(crypto.getRandomValues(new Uint8Array(32))); }
 function fail(error) {
+  clearSession();
   generation++; token = null; expires = 0;
   display(false, error instanceof Error ? error.message : 'Connexion impossible.', 'error');
 }
@@ -58,11 +77,13 @@ async function check() {
   const data = await res.json();
   if (current !== generation) return;
   if (Date.now() >= expires || data.allowed !== true || data.app !== config.app) throw new Error('Moodle n’a pas confirmé votre droit d’accès.');
+  try { sessionStorage.setItem(sessionKey,JSON.stringify({token,expires,scope:config.scope})); } catch {}
   display(true, 'Accès autorisé par Moodle.', 'success');
 }
 async function callback() {
   const url = new URL(location.href);
-  if (!url.searchParams.has('code') && !url.searchParams.has('error')) return;
+  if (!url.searchParams.has('code') && !url.searchParams.has('error')) return resume();
+  clearSession();
   const state = url.searchParams.get('state'), code = url.searchParams.get('code');
   const raw = sessionStorage.getItem(key); sessionStorage.removeItem(key);
   for (const p of ['code','state','error','error_description','error_uri']) url.searchParams.delete(p);
@@ -85,7 +106,7 @@ async function run(action) {
 $('login').addEventListener('click',()=>run(login));
 $('check').addEventListener('click',()=>run(check));
 $('logout').addEventListener('click',()=>{
-  generation++; token=null; expires=0; sessionStorage.removeItem(key);
+  clearSession(); generation++; token=null; expires=0; sessionStorage.removeItem(key);
   display(false,'Session locale fermée. Votre session Moodle peut rester ouverte.');
 });
 run(callback);

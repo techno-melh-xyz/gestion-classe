@@ -22,20 +22,20 @@ nav strong{font-size:19px}
 .board{width:min(96%,1550px);margin:18px auto;color:#183746}
 .line{margin-bottom:10px}
 .line h2{margin:0 auto 0 0;font-size:24px}
-#range{margin-right:auto}
+#range{margin-right:auto;padding:5px 10px;border-radius:6px}
 .line span,#weeks button{font-size:13px;border-radius:5px;padding:3px 9px}
 #app .odd{background:#e5e9ff;color:#394599}
 #app .even{background:#cff3e9;color:#09584e}
 #app .off{background:#e3e7ed;color:#566270}
 #weeks,.scroll{overflow:auto}
 #weeks{display:flex;gap:4px;padding:5px 4px 11px}
-#weeks button{min-width:43px;padding:4px;border:0}
+#weeks button{min-width:69px;padding:4px;border:0}
 #weeks small{display:block;font-weight:500}
 #weeks [aria-pressed=true]{outline:2px solid #163745;outline-offset:1px}
 .scroll,details{background:white;border:1px solid #d5dfe6;border-radius:12px}
 table{width:100%;min-width:640px;border-spacing:0;table-layout:fixed;font-size:14px}
 th,td{text-align:center;border-right:1px solid #dae2e8;border-bottom:1px solid #dae2e8;padding:3px;overflow-wrap:anywhere;white-space:pre-line}
-th:first-child{width:64px;color:#516678;font-size:12px}
+th:first-child{position:sticky;left:0;z-index:1;background:#e8eff5;width:88px;color:#153a51;font-size:15px;font-variant-numeric:tabular-nums}
 thead th{padding:9px;text-transform:capitalize}
 th.current{background:#126b66;color:white}
 td{height:51px;background:#f4f7fa;color:#a6b4c1}
@@ -61,7 +61,7 @@ details p{margin:10px 0}
 <div class="board">
 <div class="line"><h2>Mon emploi du temps</h2><button id="today">Aujourd’hui</button><button id="prev" aria-label="Semaine précédente">‹</button><button id="next" aria-label="Semaine suivante">›</button></div>
 <div class="line"><strong id="range" aria-live="polite"></strong><span class="odd">Impaire</span><span class="even">Paire</span><span class="off">F · Vacances</span></div>
-<div id="weeks" aria-label="Semaines scolaires"></div>
+<div id="weeks" aria-label="Semaines ISO · date du lundi"></div>
 <div class="scroll"><table aria-label="Emploi du temps hebdomadaire"></table></div>
 <p id="source"></p>
 <details><summary>Calendrier PRONOTE et droits Moodle</summary>
@@ -78,7 +78,7 @@ details p{margin:10px 0}
 </div>
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
-<script type="module" src="./moodle-login.js?v=4"></script>
-<script type="module" src="./planning.js?v=4"></script>
+<script type="module" src="./moodle-login.js?v=6"></script>
+<script type="module" src="./planning.js?v=6"></script>
 </body></html>
 
