@@ -39,7 +39,7 @@ function render(w){
   const first=monday(week), type=kind(week);
   $('prev').disabled=week===1;
   $('next').disabled=week===44;
-  $('range').textContent='Semaine '+week+' · '+({odd:'impaire',even:'paire',off:'vacances'})[type]+'  |  '+date(first,{day:'numeric',month:'long'})+' – '+date(first+4*day,{day:'numeric',month:'long',year:'numeric'});
+  $('range').textContent='Semaine '+week+' · '+({odd:'impaire',even:'paire',off:'vacances'})[type]+'  |  '+date(first+day,{day:'numeric',month:'long'})+' – '+date(first+4*day,{day:'numeric',month:'long',year:'numeric'});
   const strip=$('weeks');
   for(const b of strip.children)b.setAttribute('aria-pressed',String(+b.value===week));
   const selected=strip.children[week-1];
@@ -48,25 +48,21 @@ function render(w){
   table.replaceChildren();
   const head=table.createTHead().insertRow();
   cell(head,'th',events?'Heure':'Créneau');
-  for(let d=0;d<5;d++){
+  for(let d=1;d<5;d++){
     const ms=first+d*day;
     cell(head,'th',date(ms,{weekday:'long',day:'numeric',month:'short'}),ms===today()?'current':'');
   }
   const body=table.createTBody();
-  const list=events?.filter(e=>e.day>=first && e.day<first+5*day);
+  const list=events?.filter(e=>e.day>=first+day && e.day<first+5*day);
   const slots=list?[...new Set(list.map(e=>e.time))].sort():type==='off'?[]:[1,2,3,4,5,6,7,8,9];
   if(!slots.length)cell(body.insertRow(),'td',events?'Aucun cours dans cet export pour cette semaine.':'Vacances scolaires').colSpan=6;
   for(const s of slots){
     const row=body.insertRow();
     cell(row,'th',s);
-    for(let d=0;d<5;d++){
+    for(let d=1;d<5;d++){
       if(list){
         const matches=list.filter(e=>e.day===first+d*day && e.time===s);
         cell(row,'td',matches.map(e=>e.label).join('\n')||'—',matches.length?'course':'');
-        continue;
-      }
-      if(!d){
-        if(s===1)cell(row,'td','À préciser').rowSpan=9;
         continue;
       }
       const alert=exception(d,s), label=alert||patterns[type][d]?.[s];
@@ -78,16 +74,16 @@ function render(w){
       }
     }
   }
-  $('source').textContent=events?'Export iCalendar · Horaires de Paris · Du lundi au vendredi':'Semaines types d’après les captures des 8 et 15 décembre 2026 · Horaires et lundi à préciser. Les changements ponctuels connus figurent en semaine 16.';
+  $('source').textContent=events?$('notice').textContent+' · Calendrier · Horaires de Paris · Du mardi au vendredi':'Semaines types d’après les captures des 8 et 15 décembre 2026 · Horaires à préciser. Les changements ponctuels connus figurent en semaine 16.';
 }
 for(let w=1;w<=44;w++){
   const b=document.createElement('button');
   b.value=w;
   b.className=kind(w);
   b.textContent=holidays.has(w)?'F':w;
-  b.title='Semaine '+w+' du '+date(monday(w),{dateStyle:'long'});
+  b.title='Semaine '+w+' du '+date(monday(w)+day,{dateStyle:'long'});
   b.setAttribute('aria-label',b.title+(holidays.has(w)?', vacances':w%2?', impaire':', paire'));
-  cell(b,'small',date(monday(w),{month:'short'}));
+  cell(b,'small',date(monday(w)+day,{month:'short'}));
   b.onclick=()=>render(w);
   $('weeks').append(b);
 }
@@ -117,11 +113,12 @@ function parse(raw){
 function stop(){
   revision++;
   clearInterval(timer);
+  if($('ical')) $('ical').value='';
   $('file').value='';
   $('notice').textContent='';
   events=null;
 }
-async function load(getFile,watch){
+async function load(getFile,watch,remote=false){
   stop();
   const id=revision;
   async function refresh(){
@@ -129,7 +126,7 @@ async function load(getFile,watch){
       const data=parse(await (await getFile()).text());
       if(id!==revision)return;
       events=data;
-      $('notice').textContent=(watch?'Suivi du fichier local actif':'Import ponctuel')+' · '+new Date().toLocaleTimeString('fr-FR');
+      $('notice').textContent=(remote?'PRONOTE · actualisation toutes les 15 min':watch?'Suivi du fichier local actif':'Import ponctuel')+' · '+new Date().toLocaleTimeString('fr-FR');
     }catch(error){
       if(id!==revision)return;
       $('notice').textContent='Lecture impossible. '+error.message;
@@ -137,8 +134,24 @@ async function load(getFile,watch){
     render(week);
   }
   await refresh();
-  if(watch && id===revision && events)timer=setInterval(refresh,60000);
+  if(watch && id===revision && events)timer=setInterval(refresh,remote?900000:60000);
 }
+if($('sync')) $('sync').onclick=()=>{
+  const input=$('ical').value.trim().replace(/^webcal:/i,'https:');
+  let url;
+  try { url=new URL(input); } catch {}
+  if(!url || url.origin!=='https://0783122v.index-education.net' || url.protocol!=='https:' || url.username || url.password || url.pathname==='/'){
+    $('notice').textContent='Utilisez le lien iCal privé de votre établissement.';
+    return;
+  }
+  load(async()=>{
+    try{
+      const response=await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+      if(response.ok)return await response.blob();
+    }catch{}
+    throw Error('Accès direct impossible. Vérifiez le lien ou ouvrez le fichier .ics si PRONOTE bloque les accès externes (CORS).');
+  },true,true);
+};
 $('open').onclick=async()=>{
   if(!window.showOpenFilePicker)return $('file').click();
   const id=revision;
