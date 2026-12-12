@@ -5,7 +5,7 @@ const config = Object.freeze({
   token: 'https://enseignement.techno-melh.xyz/oauth2/token',
   check: 'https://enseignement.techno-melh.xyz/api/rest/v2/local_appaccess/check/gestion-classe',
   redirectUri: 'https://techno-melh-xyz.github.io/gestion-classe/',
-  scope: 'local_appaccess:check',
+  scope: 'local_appaccess:check local_appaccess:calendar',
   app: 'gestion-classe'
 });
 const key = 'appaccess-pkce:' + config.clientId + ':' + config.redirectUri;
@@ -90,3 +90,12 @@ $('logout').addEventListener('click',()=>{
 });
 run(callback);
 setInterval(()=>{if(token && Date.now()>=expires)fail(new Error('Session expirée : reconnectez-vous.'));},1000);
+
+
+export async function fetchCalendar(){
+  if(!token || Date.now()>=expires)throw Error('Session expirée.');
+  const url=config.check.replace('/check/gestion-classe','/calendar');
+  const res=await request(url,{headers:{Accept:'application/json',Authorization:'Bearer '+token}},'Calendrier Moodle');
+  if(!res.ok)throw Error('Calendrier Moodle indisponible (HTTP '+res.status+').');
+  return new Blob([(await res.json()).calendar]);
+}

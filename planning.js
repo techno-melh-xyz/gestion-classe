@@ -1,3 +1,4 @@
+import {fetchCalendar} from './moodle-login.js?v=4';
 const $ = id => document.getElementById(id);
 const day = 86400000;
 const start = Date.UTC(2026,7,31);
@@ -112,7 +113,7 @@ function parse(raw){
 }
 function stop(){
   revision++;
-  clearInterval(timer);
+  clearInterval(timer); timer=null;
   if($('ical')) $('ical').value='';
   $('file').value='';
   $('notice').textContent='';
@@ -132,37 +133,15 @@ async function load(getFile,watch,remote=false){
       $('notice').textContent='Lecture impossible. '+error.message;
     }
     render(week);
+    if(remote && !events)$('source').textContent+=' '+$('notice').textContent;
   }
   await refresh();
-  if(watch && id===revision && events)timer=setInterval(refresh,remote?900000:60000);
+  if(watch && id===revision && (events || remote))timer=setInterval(refresh,remote?900000:60000);
 }
-function calendarAction(download){
-  const input=$('ical').value.trim().replace(/^webcal:/i,'https:');
-  let url;
-  try { url=new URL(input); } catch {}
-  if(!url || url.origin!=='https://0783122v.index-education.net' || url.protocol!=='https:' || url.username || url.password || url.pathname!=='/pronote/ical/mesinformations.ics' || !url.searchParams.get('icalsecurise')){
-    $('notice').textContent='Utilisez le lien iCal privé de votre établissement.';
-    return;
-  }
-  if(download){
-    const link=document.createElement('a');
-    link.href=url.href;
-    link.target='_blank';
-    link.rel='noopener noreferrer';
-    link.click();
-    $('notice').textContent='Ouvrez ensuite le fichier .ics téléchargé.';
-    return;
-  }
-  load(async()=>{
-    try{
-      const response=await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
-      if(response.ok)return await response.blob();
-    }catch{}
-    throw Error('Accès direct impossible. Vérifiez le lien ou ouvrez le fichier .ics si PRONOTE bloque les accès externes (CORS).');
-  },true,true);
-};
-if($('sync')) $('sync').onclick=()=>calendarAction(false);
-if($('download')) $('download').onclick=()=>calendarAction(true);
+function syncMoodle(){
+  load(fetchCalendar,true,true);
+}
+$('sync').onclick=syncMoodle;
 $('open').onclick=async()=>{
   if(!window.showOpenFilePicker)return $('file').click();
   const id=revision;
@@ -184,6 +163,7 @@ new MutationObserver(()=>{
   }else{
     $('session').append($('logout'));
     render(current());
+    if(!events && !timer)syncMoodle();
   }
 }).observe($('app'),{attributes:true,attributeFilter:['hidden']});
-if(!$('app').hidden){$('session').append($('logout'));render(current());}
+if(!$('app').hidden){$('session').append($('logout'));render(current());syncMoodle();}
