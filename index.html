@@ -53,21 +53,43 @@ details{padding:10px 16px}summary{cursor:pointer;font-weight:600}
 details p{margin:10px 0}
 @media(max-width:700px){nav{gap:8px}nav strong{width:100%}.line h2,#range{width:100%}#app button{padding:6px 8px;font-size:13px}}
 </style>
-<link rel="stylesheet" href="./planner.css?v=1">
+<link rel="stylesheet" href="./planner.css?v=2">
 </head>
 <body>
 <main>
 <header><p>MAISON D’ÉDUCATION DES LOGES · ESPACE ENSEIGNANTS</p><h1>Gestion de classe</h1></header>
 <div class="content">
-<section id="intro"><h2>Connexion avec votre compte Moodle</h2><p>Cette application est destinée aux personnels autorisés. Utilisez votre compte Moodle habituel : aucun mot de passe n’est demandé sur GitHub.</p></section>
+<section id="intro"><h2>Connexion avec votre compte Moodle</h2><p>Cette application est destinée aux personnels autorisés. Utilisez votre compte Moodle habituel : aucun mot de passe n’est demandé sur GitHub.</p>
+<label class="cloudOption"><input id="useCloud" type="checkbox"> Synchroniser mon planning avec Moodle</label>
+<p class="cloudHelp">Cochez cette option sur chaque ordinateur après installation du plugin Gestion de classe. Sinon, le planning reste local.</p></section>
 <p id="status" role="status" aria-live="polite">Connexion Moodle nécessaire.</p>
 <div class="actions"><button id="login" type="button" disabled>Se connecter avec Moodle</button><button id="logout" type="button" class="secondary" hidden>Fermer la session locale</button></div>
 <section id="app" hidden>
 <nav aria-label="Menu principal"><strong>Gestion de classe</strong><button id="home" aria-current="page">Emploi du temps</button><button id="planner">Planificateur</button>
 <div class="dropdown">
 <button id="settings" aria-expanded="false" aria-controls="submenu">Paramètres ▾</button>
-<div id="submenu" hidden><button data-page="calendar">Calendrier</button><button data-page="classes">Classes</button></div>
-</div><span id="session"></span></nav>
+<div id="submenu" hidden><button data-page="calendar">Calendrier</button><button data-page="classes">Classes</button><button id="syncMenu">Synchronisation</button></div>
+</div><button id="syncStatus" data-kind="local" aria-live="polite">Mode local</button><span id="session"></span></nav>
+<div class="board" id="syncAlert" hidden><span id="syncAlertText"></span> <button id="syncDetails">Détails</button></div>
+<dialog id="syncDialog" aria-labelledby="syncTitle">
+  <div class="tools"><h2 id="syncTitle">Synchronisation</h2><button type="button" data-close>Fermer</button></div>
+  <p id="syncInfo" role="status"></p>
+  <div class="end"><button id="enableCloud" class="primary">Se reconnecter avec synchronisation</button>
+    <button id="retrySync" hidden>Actualiser depuis Moodle</button>
+  </div>
+  <div id="recovery" hidden>
+    <h3>Modifications en attente</h3>
+    <p class="muted">Conservez une copie de votre version avant de choisir celle à utiliser. Le remplacement concerne les dates, les créneaux et toutes les séances.</p>
+    <div class="end"><button id="exportDraft">Télécharger ma version</button><button id="discardDraft">Reprendre la version Moodle</button><button id="keepDraft">Remplacer la version Moodle</button></div>
+  </div>
+  <div id="migrate" hidden>
+    <h3>Importer depuis cet ordinateur</h3>
+    <p class="muted">Vérifiez que ces données locales sont les vôtres. La copie locale sera conservée. L’import du planning est proposé uniquement si le planning Moodle est vide.</p>
+    <p id="localPreview"></p>
+    <div class="end"><button id="importPlan">Importer le planning</button><button id="importFiles">Importer les PDF</button></div>
+  </div>
+  <p id="syncResult" role="alert"></p>
+</dialog>
 <div id="workspace">
 <div class="board pane" id="schedule">
 <div class="line"><h2>Mon emploi du temps</h2><strong id="range" aria-live="polite"></strong><div class="legend"><span class="even">SP</span><span class="odd">SI</span><span class="off">F · Vacances</span></div><div class="controls"><button id="today">Aujourd’hui</button><button id="prev" aria-label="Semaine précédente">‹</button><button id="next" aria-label="Semaine suivante">›</button></div></div>
@@ -110,7 +132,7 @@ details p{margin:10px 0}
   <div class="card">
     <div class="tools"><h3>Conseils de classe</h3><button id="addPdf">＋ Ajouter des PDF</button></div>
     <input type="file" id="pdfFiles" hidden accept=".pdf,application/pdf" multiple>
-    <p class="muted">Ces documents restent dans ce profil de navigateur, accessible aux personnes qui le partagent. Utilisez un profil personnel et conservez vos originaux.</p>
+    <p class="muted" id="pdfHelp">Ces documents restent dans ce profil de navigateur, accessible aux personnes qui le partagent. Utilisez un profil personnel et conservez vos originaux.</p>
     <p id="pdfError" role="alert"></p>
     <div id="pdfList"></div>
   </div>
@@ -151,6 +173,6 @@ details p{margin:10px 0}
 </div>
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
-<script type="module" src="./moodle-login.js?v=6"></script>
-<script type="module" src="./planning.js?v=8"></script>
+<script type="module" src="./moodle-login.js?v=7"></script>
+<script type="module" src="./planning.js?v=9"></script>
 </body></html>

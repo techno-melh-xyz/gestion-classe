@@ -116,3 +116,18 @@ body:has(dialog[open]){overflow:hidden}
 .bounds{display:block;color:#50687a;font-size:12px}
 .bar + .diamond{transform:translateY(-11px) rotate(45deg)}
 .slack + .bar + .diamond{transform:rotate(45deg)}
+.cloudOption{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650}
+.cloudOption input{width:17px;height:17px;accent-color:#086960}
+.cloudHelp{font-size:13px;color:#516078;margin:5px 0 15px}
+#app #syncStatus{font-size:13px;background:#244f5d;color:white;border:1px solid #76929c}
+#app #syncStatus:before{content:"";display:inline-block;background:#d1dee4;width:9px;height:9px;margin-right:8px;border-radius:50%}
+#app #syncStatus[data-kind=ready]:before{background:#60e2ae}
+#app #syncStatus[data-kind=busy]:before{background:#ffcb6b}
+#app #syncStatus[data-kind=error]:before{background:#ff938e}
+#syncAlert{background:#fff3dc;border:1px solid #e8c581;padding:8px 14px;border-radius:8px;color:#74401d;font-size:14px}
+#syncAlert button{margin-left:8px}
+#syncDialog :is(#recovery,#migrate){border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+#app #syncResult:empty{display:none}
+#syncInfo,#syncResult,#localPreview{overflow-wrap:anywhere}
+#syncDialog .end{gap:7px}
+#app #submenu{width:193px}

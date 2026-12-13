@@ -1,6 +1,6 @@
-import {fetchCalendar} from './moodle-login.js?v=6';
+import {fetchCalendar} from './moodle-login.js?v=7';
 import {day,monday,weekOf,date,paris,today,holidays,kind,cycle,hours,timetable} from './school.js?v=1';
-import {setupPlanner,rules} from './planner.js?v=1';
+import {setupPlanner,rules} from './planner.js?v=2';
 const $ = id => document.getElementById(id);
 const current=()=>weekOf(today());
 // Les semaines scolaires déterminent les cours. Le jeudi fixe l’année ISO.

@@ -1,12 +1,14 @@
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
   cycle,dateError,lessonError} from './school.js?v=1';
-import {setupDocuments} from './documents.js?v=1';
+import {setupDocuments,localFiles,upload} from './documents.js?v=2';
+import {Sync,localKey as key,validPlan} from './sync.js?v=1';
+import {cloudEnabled,exchange} from './moodle-login.js?v=7';
 
 const $=id=>document.getElementById(id);
 const short=d=>date(Date.parse(d),{day:'numeric',month:'short'});
 const full=d=>date(Date.parse(d),{dateStyle:'short'});
 const first=ymd(start), last=ymd(monday(45)-day);
-const key='gestion-classe:planning:2026-27:v1';
+let cloud=null;
 const fields={s1:'Début du 1ᵉʳ semestre',e1:'Fin du 1ᵉʳ semestre',n1:'Arrêt des notes · S1',
   s2:'Début du 2ᵉ semestre',e2:'Fin du 2ᵉ semestre',n2:'Arrêt des notes · S2'};
 
@@ -53,6 +55,12 @@ function feedback(message){
 function save(changes,error){
   const next={...state,...changes};
   try{
+    if(cloud){
+      cloud.stage(next).catch(e=>{if(cloud)$(error).textContent=e.message;});
+      state=next;
+      $(error).textContent='';
+      return true;
+    }
     if(localStorage.getItem(key)!==snapshot){
       $(error).textContent='Le planning a changé dans un autre onglet. Rechargez la page pour voir la dernière version.';
       return false;
@@ -63,14 +71,133 @@ function save(changes,error){
     state=next;
     $(error).textContent='';
     return true;
-  }catch{
-    $(error).textContent='Échec de l’enregistrement. Vérifiez le stockage local du navigateur.';
+  }catch(e){
+    $(error).textContent=cloud?e.message:'Échec de l’enregistrement. Vérifiez le stockage local du navigateur.';
     return false;
   }
 }
 
 export function setupPlanner({weekData,goWeek,refresh}){
-  const docs=setupDocuments(feedback);
+  const docs=setupDocuments(feedback,()=>cloud);
+  const localHelp=$('pdfHelp').textContent;
+  let timer,localPlan=null,files=[];
+  function signal(kind,message){
+    const labels={local:'Mode local',ready:'Synchronisé',busy:'Synchronisation…',error:'À vérifier'};
+    $('workspace').inert=!!cloud && !cloud.loaded && kind==='busy';
+    $('syncStatus').dataset.kind=kind;
+    $('syncStatus').textContent=labels[kind];
+    $('syncStatus').title=message;
+    $('syncInfo').textContent=message;
+    $('syncAlertText').textContent=message;
+    $('syncAlert').hidden=kind!=='error' && !(kind==='ready' && !cloud?.rev && localPlan);
+    $('enableCloud').hidden=!!cloud;
+    $('retrySync').hidden=!cloud;
+    $('recovery').hidden=true;
+    if(kind==='error' && cloud?.loaded){
+      try{$('recovery').hidden=!cloud.pending();}catch{}
+    }
+    $('migrate').hidden=!cloud?.loaded || kind==='busy';
+    $('importPlan').disabled=!localPlan || !!cloud?.rev || !!cloud?.conflict || kind==='error';
+    $('importFiles').disabled=!files.length;
+    $('retrySync').disabled=kind==='busy';
+  }
+  async function inspectLocal(){
+    const instance=cloud;
+    if(!instance?.loaded)return;
+    $('importFiles').disabled=true;
+    try{
+      $('localPreview').textContent=localPlan?localPlan.lessons.length+' séance(s) et paramètres.':'Aucun planning local.';
+      const found=await localFiles();
+      if(instance!==cloud)return;
+      files=found;
+      $('importFiles').disabled=!files.length;
+      $('localPreview').textContent=(localPlan?localPlan.lessons.length+' séance(s) et paramètres. ':'Aucun planning local. ')+
+        (files.length?'PDF locaux · '+files.map(f=>f.name).join(', '):'Aucun PDF local.');
+    }catch{
+      if(instance===cloud)$('localPreview').textContent+=' Impossible de lire les PDF locaux.';
+    }
+  }
+  function details(){
+    menu(false);
+    $('syncResult').textContent='';
+    if(!$('syncDialog').open)$('syncDialog').showModal();
+    inspectLocal();
+  }
+  $('syncStatus').onclick=$('syncMenu').onclick=$('syncDetails').onclick=details;
+  $('retrySync').onclick=async()=>{
+    if(!cloud || cloud.busy)return;
+    if(['calendar','classes'].includes(page) && !confirm('Recharger les données ? Les champs non enregistrés de cette page seront réinitialisés.'))return;
+    $('syncResult').textContent='';
+    await cloud.load();
+    await inspectLocal();
+  };
+  $('importPlan').onclick=async()=>{
+    if(!cloud || cloud.rev || !localPlan || cloud.pending())return;
+    if(localStorage.getItem(key)!==snapshot){
+      $('syncResult').textContent='Le planning local a changé. Rechargez la page avant de l’importer.';
+      return;
+    }
+    if(!confirm('Copier les paramètres et '+localPlan.lessons.length+' séance(s) de ce navigateur vers votre compte Moodle ?'))return;
+    try{
+      const done=cloud.stage(localPlan);
+      applyCloud(localPlan);
+      await done;
+    }catch(e){$('syncResult').textContent=e.message;}
+  };
+  $('importFiles').onclick=async()=>{
+    const instance=cloud;
+    if(!instance || !files.length || !confirm('Copier ces '+files.length+' PDF sur votre compte Moodle ?'))return;
+    $('importFiles').disabled=true;
+    let count=0;
+    try{
+      for(const doc of files){
+        $('syncResult').textContent='Import du PDF '+(count+1)+' sur '+files.length+'…';
+        await upload(instance,doc);
+        count++;
+      }
+      $('syncResult').textContent=count+' PDF disponibles sur Moodle.';
+    }catch(e){
+      if(instance===cloud)$('syncResult').textContent=count+' PDF confirmés. '+e.message+' Vous pouvez relancer l’import.';
+    }finally{
+      if(instance===cloud){
+        $('importFiles').disabled=false;
+        if(page==='calendar')docs.list();
+      }
+    }
+  };
+  $('exportDraft').onclick=()=>{
+    const draft=cloud?.pending();
+    if(!draft)return;
+    const link=node('a');
+    link.download='Planning-en-attente-2026-2027.json';
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(draft.state,null,2)],{type:'application/json'}));
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  };
+  for(const id of ['keepDraft','discardDraft']){
+    $(id).onclick=async()=>{
+      try{
+        const draft=cloud?.pending();
+        const keep=id==='keepDraft';
+        if(!draft || cloud.busy)return;
+        if(!confirm(keep?'Remplacer tout le planning Moodle par cette copie en attente ? Les PDF resteront inchangés.':
+             'Supprimer les modifications en attente et recharger le planning Moodle ?'))return;
+        await cloud.resolve(keep,draft.id);
+      }catch(e){$('syncResult').textContent=e.message;}
+    };
+  }
+  function applyCloud(next){
+    state=next||fresh();
+    if(page==='schedule')refresh();
+    else show(page);
+  }
+  function retry(){
+    if(!cloud || cloud.busy || cloud.conflict || $('app').hidden || !navigator.onLine)return;
+    if(!cloud.loaded){if(page==='schedule')cloud.load();return;}
+    cloud.flush().catch(e=>signal('error',e.message));
+  }
+  window.addEventListener('online',retry);
+
   let page='schedule', editing=null, gantt=true, pending=null;
   function menu(open){
     $('settings').setAttribute('aria-expanded',open);
@@ -120,7 +247,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
     const outside=state.lessons.filter(l=>lessonError(l,dates,[]));
     if(outside.length && !confirm(outside.length+' séance(s) seront hors semestre. Elles resteront disponibles dans le planificateur. Continuer ?'))return;
     if(!save({dates},'dateError'))return;
-    feedback('Dates enregistrées sur cet appareil.');
+    feedback(cloud?'Dates mises à jour.':'Dates enregistrées sur cet appareil.');
     if(pending && ready()){
       const slot=pending;
       pending=null;
@@ -162,7 +289,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
         }
       }
     }
-    if(save({rules},'classError'))feedback('Horaires enregistrés. Les séances déjà placées conservent leurs dates.');
+    if(save({rules},'classError'))feedback('Horaires mis à jour. Les séances déjà placées conservent leurs dates.');
   };
 
   const ready=()=>state.dates.s2 && state.dates.e2;
@@ -291,7 +418,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
       $('filterClass').value=$('filterGroup').value='';
       renderPlan();
     }else refresh();
-    feedback(msg);
+    feedback(cloud?'Planning mis à jour. Vérifiez le statut de synchronisation.':msg);
   }
   $('editForm').onsubmit=e=>{
     e.preventDefault();
@@ -405,7 +532,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
       }
       root.append(wrapper);
     }
-    root.append(node('p','Planning et paramètres enregistrés uniquement dans ce profil de navigateur.','muted'));
+    root.append(node('p',cloud?'Planning rattaché à votre compte Moodle · 2026 – 2027':'Planning et paramètres enregistrés uniquement dans ce profil de navigateur.','muted'));
   }
   for(const id of ['filterGroup','filterClass'])$(id).onchange=renderPlan;
   for(const id of ['ganttView','listView'])$(id).onclick=()=>{
@@ -454,17 +581,41 @@ export function setupPlanner({weekData,goWeek,refresh}){
     };
   }
   function open(){
+    localPlan=null;
     try{
       snapshot=localStorage.getItem(key);
-      state=snapshot?JSON.parse(snapshot):fresh();
-      if(!state || !Array.isArray(state.lessons) || !state.dates || state.rules?.length!==groups.length)throw Error();
+      localPlan=snapshot?JSON.parse(snapshot):null;
+      if(snapshot && !validPlan(localPlan))throw Error();
     }catch{
-      state=fresh();snapshot=undefined;
-      feedback('Planning local illisible. Enregistrement désactivé pour protéger vos données.');
+      localPlan=null;
+      snapshot=undefined;
+      feedback('Planning local illisible. La copie locale sera conservée.');
+    }
+    if(cloudEnabled()){
+      cloud=new Sync(exchange,{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),
+        removeItem:k=>localStorage.removeItem(k)},signal,applyCloud);
+      $('pdfHelp').textContent='PDF privés du compte Moodle · 5 Mo maximum par fichier, 100 Mo par année. Connexion requise pour charger ou retirer un document.';
+    }else{
+      state=localPlan||fresh();
+      $('pdfHelp').textContent=localHelp;
+      signal('local','Enregistrement sur cet ordinateur uniquement. Après installation du plugin, reconnectez-vous avec la synchronisation pour importer votre planning.');
     }
     show('schedule',weekOf(today()));
+    if(cloud){
+      cloud.load();
+      timer=setInterval(retry,45000);
+    }
   }
   function close(){
+    clearInterval(timer);
+    $('workspace').inert=false;
+    cloud?.close();
+    cloud=null;
+    localPlan=null;
+    files=[];
+    $('syncDialog').close();
+    for(const id of ['syncResult','localPreview','syncInfo','syncAlertText'])$(id).textContent='';
+    $('syncAlert').hidden=true;
     docs.close();
     $('lesson').close();
     $('editForm').reset();
