@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://enseignement.techno-melh.xyz; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src blob:; connect-src https://enseignement.techno-melh.xyz; base-uri 'none'; form-action 'none'">
 <title>Gestion de classe — MELH des Loges</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f3f8;color:#18253d;font:16px/1.6 system-ui,sans-serif;padding:24px}main{width:min(100%,620px);background:white;border:1px solid #dce3ed;border-radius:20px;box-shadow:0 12px 40px #192e4810;overflow:hidden}header{background:#193453;color:white;padding:25px 32px}header p{margin:0;color:#dce7f5;font-size:.85rem;letter-spacing:.045em}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;margin:8px 0 0}.content{padding:32px}h2{font-size:1.25rem;margin:0 0 12px}p{margin:0 0 18px}button{font:inherit;font-weight:650;border:1px solid transparent;border-radius:10px;padding:12px 19px;cursor:pointer;background:#24568d;color:white}button:disabled{opacity:.55;cursor:wait}button.secondary{color:#193453;background:white;border-color:#bac8d9}button:focus-visible,a:focus-visible{outline:3px solid #e8ad41;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:12px}#status{background:#edf2f8;padding:14px 16px;border-radius:10px;overflow-wrap:anywhere}#status[data-kind="success"]{background:#e8f4eb;color:#184d2b}#status[data-kind="error"]{background:#fff0ed;color:#8f2f25}footer{border-top:1px solid #e1e7ef;padding:18px 32px;font-size:.85rem;color:#516078}a{color:#24568d}[hidden]{display:none!important}
@@ -17,7 +17,7 @@ nav{background:#123d48;color:white;padding:10px 3%;gap:24px}
 nav strong{font-size:19px}
 #session,h2{margin-left:auto}
 #app button{font-size:14px;padding:6px 13px;border-radius:7px;background:white;border-color:#cfdae1;color:#244451}
-#app button:hover,#app #home{background:#def6ef;color:#075e54}
+#app button:hover,#app nav [aria-current=page]{background:#def6ef;color:#075e54}
 #app #logout{background:transparent;color:white;border-color:#819da5}
 .board{width:min(96%,1550px);margin:10px auto;color:#183746}
 .line{margin-bottom:4px;gap:6px 12px}
@@ -53,6 +53,7 @@ details{padding:10px 16px}summary{cursor:pointer;font-weight:600}
 details p{margin:10px 0}
 @media(max-width:700px){nav{gap:8px}nav strong{width:100%}.line h2,#range{width:100%}#app button{padding:6px 8px;font-size:13px}}
 </style>
+<link rel="stylesheet" href="./planner.css?v=1">
 </head>
 <body>
 <main>
@@ -62,11 +63,17 @@ details p{margin:10px 0}
 <p id="status" role="status" aria-live="polite">Connexion Moodle nécessaire.</p>
 <div class="actions"><button id="login" type="button" disabled>Se connecter avec Moodle</button><button id="logout" type="button" class="secondary" hidden>Fermer la session locale</button></div>
 <section id="app" hidden>
-<nav aria-label="Menu principal"><strong>Gestion de classe</strong><button id="home" aria-current="page">Emploi du temps</button><span id="session"></span></nav>
-<div class="board">
+<nav aria-label="Menu principal"><strong>Gestion de classe</strong><button id="home" aria-current="page">Emploi du temps</button><button id="planner">Planificateur</button>
+<div class="dropdown">
+<button id="settings" aria-expanded="false" aria-controls="submenu">Paramètres ▾</button>
+<div id="submenu" hidden><button data-page="calendar">Calendrier</button><button data-page="classes">Classes</button></div>
+</div><span id="session"></span></nav>
+<div id="workspace">
+<div class="board pane" id="schedule">
 <div class="line"><h2>Mon emploi du temps</h2><strong id="range" aria-live="polite"></strong><div class="legend"><span class="even">SP</span><span class="odd">SI</span><span class="off">F · Vacances</span></div><div class="controls"><button id="today">Aujourd’hui</button><button id="prev" aria-label="Semaine précédente">‹</button><button id="next" aria-label="Semaine suivante">›</button></div></div>
 <div id="weeks" aria-label="ISO 8601 puis semaine scolaire et date du lundi"></div>
-<div class="scroll"><table aria-label="Emploi du temps hebdomadaire"></table></div>
+<div id="milestones"></div>
+<div class="scroll"><table id="weekGrid" aria-label="Emploi du temps hebdomadaire"></table></div>
 <p id="source"></p>
 <details><summary>Calendrier PRONOTE et droits Moodle</summary>
 <p>Lecture depuis Moodle à la connexion, puis toutes les 15 minutes tant que la session reste ouverte. <a href="https://0783122v.index-education.net/pronote/professeur.html" target="_blank" rel="noopener noreferrer">Espace Professeur</a></p>
@@ -77,12 +84,73 @@ details p{margin:10px 0}
 <button id="reset">Revenir aux semaines types</button>
 <button id="check">Vérifier mes droits Moodle</button>
 </details>
-</div></section>
+</div>
+<section id="plan" class="board pane" hidden>
+  <div class="pageTitle">
+    <div><small>ANNÉE 2026 – 2027</small><h2>Planificateur du 2ᵉ semestre</h2></div>
+    <button class="primary" id="createLesson">＋ Nouvelle séance</button>
+  </div>
+  <div id="datesHint"></div>
+  <div class="tools">
+    <div class="switch"><button id="ganttView" aria-pressed="true">Diagramme de Gantt</button><button id="listView" aria-pressed="false">Liste</button></div>
+    <label>Classe <select id="filterClass"><option value="">Toutes</option></select></label>
+    <label>Organisation <select id="filterGroup"><option value="">Toutes</option><option value="0">Classe entière</option><option value="1">Groupe 1</option><option value="2">Groupe 2</option></select></label>
+    <span id="count"></span>
+  </div>
+  <div id="timeline"></div>
+</section>
+<section class="board pane settings" id="calendar" hidden>
+  <div class="pageTitle"><div><small>PARAMÈTRES &nbsp; / &nbsp; 2026 – 2027</small><h2>Calendrier</h2></div></div>
+  <form class="card" id="datesForm">
+    <h3>Semestres et arrêt des notes</h3>
+    <div id="semesters"></div>
+    <p id="dateError" role="alert"></p>
+    <div class="end"><button type="submit" class="primary">Enregistrer les dates</button></div>
+  </form>
+  <div class="card">
+    <div class="tools"><h3>Conseils de classe</h3><button id="addPdf">＋ Ajouter des PDF</button></div>
+    <input type="file" id="pdfFiles" hidden accept=".pdf,application/pdf" multiple>
+    <p class="muted">Ces documents restent dans ce profil de navigateur, accessible aux personnes qui le partagent. Utilisez un profil personnel et conservez vos originaux.</p>
+    <p id="pdfError" role="alert"></p>
+    <div id="pdfList"></div>
+  </div>
+</section>
+<section class="board pane settings" id="classes" hidden>
+  <div class="pageTitle"><div><small>PARAMÈTRES &nbsp; / &nbsp; 2026 – 2027</small><h2>Classes</h2></div></div>
+  <form class="card" id="classForm">
+    <h3>Horaires types des troisièmes</h3>
+    <p class="muted">Les semaines avec des cours importés suivent exclusivement le calendrier PRONOTE ou iCalendar. Pour les autres, renseignez les horaires habituels hors vacances. Si nécessaire, indiquez un libellé distinctif du cours importé pour l’associer à sa classe ou à son groupe.</p>
+    <div id="rules"></div>
+    <p id="classError" role="alert"></p>
+    <div class="end"><button type="button" id="restore">Rétablir les horaires types</button><button type="submit" class="primary">Enregistrer les classes</button></div>
+  </form>
+</section>
+<dialog id="lesson" aria-labelledby="editTitle">
+  <form id="editForm">
+    <div class="tools"><h2 id="editTitle">Nouvelle séance</h2><button type="button" data-close aria-label="Fermer">✕</button></div>
+    <label>Intitulé de la séance<input required maxlength="160" id="topic" placeholder="Ex. Programmation d’un capteur"></label>
+    <fieldset id="targets"><legend>Classes concernées</legend><div class="checks" id="classChecks"></div></fieldset>
+    <label>Organisation<select id="mode">
+      <option value="both">Demi-groupes · Gr 1 et Gr 2</option>
+      <option value="0">Classe entière</option><option value="1">Demi-groupe · Gr 1</option><option value="2">Demi-groupe · Gr 2</option>
+    </select></label>
+    <p class="muted" id="modeHint"></p>
+    <div id="assignments"></div>
+    <p id="lessonError" role="alert"></p>
+    <div class="end"><button type="button" id="removeLesson" class="danger">Supprimer</button><button type="button" data-close>Annuler</button><button class="primary" type="submit" id="saveLesson">Enregistrer</button></div>
+  </form>
+</dialog>
+<dialog id="reader" aria-labelledby="pdfName">
+  <div class="tools"><h2 id="pdfName"></h2><a id="downloadPdf">Télécharger</a><button type="button" data-close>Fermer</button></div>
+  <iframe title="Document des conseils de classe" id="pdfFrame"></iframe>
+</dialog>
+</div>
+<p role="status" id="feedback" hidden></p>
+</section>
 <noscript>Activez JavaScript pour utiliser la connexion Moodle.</noscript>
 </div>
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=6"></script>
-<script type="module" src="./planning.js?v=7"></script>
+<script type="module" src="./planning.js?v=8"></script>
 </body></html>
-

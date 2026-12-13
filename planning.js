@@ -1,43 +1,18 @@
 import {fetchCalendar} from './moodle-login.js?v=6';
+import {day,monday,weekOf,date,paris,today,holidays,kind,cycle,hours,timetable} from './school.js?v=1';
+import {setupPlanner,rules} from './planner.js?v=1';
 const $ = id => document.getElementById(id);
-const day = 86400000;
-const start = Date.UTC(2026,7,31);
-const date = (ms, options) => new Date(ms).toLocaleDateString('fr-FR',{timeZone:'UTC',...options});
-const paris = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
-const today = () => Date.parse(paris.format(new Date()).slice(0,10));
-const current = () => Math.floor((today()-start)/(7*day))+1;
-const holidays = new Set([8,9,17,18,24,25,32,33]);
+const current=()=>weekOf(today());
 // Les semaines scolaires déterminent les cours. Le jeudi fixe l’année ISO.
 function iso(w){
   const thursday=monday(w)+3*day;
   const year=new Date(thursday).getUTCFullYear();
   return 1+Math.floor((thursday-Date.UTC(year,0,1))/(7*day));
 }
-const kind = w => holidays.has(w)?'off':w%2?'even':'odd';
-const cycle = w => holidays.has(w)?'Vacances':w%2?'SP':'SI';
 const period = w => 'du '+date(monday(w),{dateStyle:'short'})+' au '+date(monday(w)+6*day,{dateStyle:'short'});
-const monday = w => start+(w-1)*7*day;
 let week=current(), events=null, revision=0, timer;
-const hours = ['08:05','09:00','10:15','11:10','12:05','13:00','13:55',
-               '14:50','15:45','17:00','17:55','18:45','19:20'];
-const patterns = {
-  odd:{
-    1:{3:'3-5',4:'4-5',6:'4-3 · Gr 1',7:'4-3 · Gr 2',8:'3-4 · Gr 1',9:'3-4 · Gr 2'},
-    3:{1:'4-5 · Gr 1',2:'4-5 · Gr 2',4:'3-6',7:'4-2 · Gr 1',8:'4-2 · Gr 2',9:'3-4'},
-    4:{1:'3-5 · Gr 1',2:'3-5 · Gr 2',3:'4-4 · Gr 2',4:'4-4 · Gr 1',7:'3-6 · Gr 2',8:'3-6 · Gr 1'}
-  },
-  even:{
-    1:{3:'4-2',4:'4-4',6:'4-3 · Gr 1',7:'4-3 · Gr 2'},
-    3:{5:'4-3',7:'4-2 · Gr 1',8:'4-2 · Gr 2'},
-    4:{3:'4-4 · Gr 2',4:'4-4 · Gr 1'}
-  }
-};
-function exception(d,s){
-  if(week%2)return '';
-  if(d===3 && s<=2)return week===16?'Sortie pédagogique':'À confirmer';
-  if((d===1 && s>=8 && s<=9)||(d===4 && [1,2,7,8].includes(s)))return week===16?'Classe absente':'À confirmer';
-  return '';
-}
+const weekData=w=>timetable(w,events,rules());
+const planner=setupPlanner({weekData,goWeek:(w=current())=>render(w),refresh:()=>render(week)});
 function cell(row,tag,value,css=''){
   const el=document.createElement(tag);
   el.textContent=value;
@@ -47,7 +22,7 @@ function cell(row,tag,value,css=''){
 }
 function render(w){
   week=Math.max(1,Math.min(44,w));
-  const first=monday(week), type=week%2?'odd':'even';
+  const first=monday(week);
   $('prev').disabled=week===1;
   $('next').disabled=week===44;
   $('range').textContent='Semaine scolaire '+week+' · '+cycle(week)+' · '+period(week);
@@ -56,40 +31,42 @@ function render(w){
   for(const b of strip.children)b.setAttribute('aria-pressed',String(+b.value===week));
   const selected=strip.children[week-1];
   strip.scrollLeft=selected.offsetLeft-strip.offsetLeft-strip.clientWidth/2+selected.offsetWidth/2;
-  const table=document.querySelector('table');
+  const table=$('weekGrid');
   table.replaceChildren();
   const head=table.createTHead().insertRow();
   cell(head,'th','Horaires');
-  for(let d=1;d<5;d++){
+  const {rows:displayed,actual}=weekData(week);
+  const extras=planner.weekExtras(week,displayed);
+  const rows=[...displayed,...extras.manual];
+  const days=[0,1,2,3,4,5,6].filter(d=>(d>=1 && d<=4) || rows.some(e=>e.day===first+d*day));
+  for(const d of days){
     const ms=first+d*day;
     cell(head,'th',date(ms,{weekday:'long',day:'numeric',month:'short'}),ms===today()?'current':'');
   }
   const body=table.createTBody();
-  const list=events?.filter(e=>e.day>=first+day && e.day<first+5*day);
-  const slots = 
-    [...new Set([...hours, ...(list || []).map(e=>e.time)])].sort();
-
+  const slots=[...new Set([...hours,...rows.map(e=>e.time)])].sort();
   for(const time of slots){
-    const s=hours.indexOf(time)+1;
     const row=body.insertRow();
     cell(row,'th',time.replace(':','h'));
-    for(let d=1;d<5;d++){
-      if(list){
-        const matches=list.filter(e=>e.day===first+d*day && e.time===time);
-        cell(row,'td',matches.map(e=>e.label).join('\n')||'—',matches.length?'course':'');
+    for(const d of days){
+      const matches=rows.filter(e=>e.day===first+d*day && e.time===time);
+      if(!matches.length){
+        cell(row,'td','—',!actual && !holidays.has(week) && d===2 && time>='13:55'?'closed':'');
         continue;
       }
-      if(holidays.has(week)){cell(row,'td','—');continue;}
-      const alert=exception(d,s), label=alert||patterns[type][d]?.[s];
-      const td=cell(row,'td',label||'—',alert==='À confirmer'?'':alert?'alert':label?'course':d===2&&s>=7?'closed':'');
-      if(label){
-        const subject=document.createElement('small');
-        subject.textContent='TECHNOLOGIE';
-        td.prepend(subject);
+      const css=matches.every(r=>r.label==='À confirmer')?'':matches.some(r=>r.alert || r.manual)?'alert':'course';
+      const td=cell(row,'td','',css);
+      if(!actual)cell(td,'small','TECHNOLOGIE');
+      for(const r of matches){
+        cell(td,'div',r.label);
+        extras.course(td,r);
       }
     }
   }
-  $('source').textContent=list?.length===0?'Aucun cours dans le calendrier pour cette semaine. ':events?$('notice').textContent+' · Calendrier · Horaires de Paris · Du mardi au vendredi':'Semaines types d’après les captures des 8 et 15 décembre 2026 · Changements ponctuels du 15 au 18 décembre 2026.';
+  $('source').textContent=actual?$('notice').textContent+' · Calendrier · Horaires de Paris':
+    (events?'Aucun événement importé cette semaine. ':'')+
+    (holidays.has(week)?'Vacances scolaires.':'Horaires types prévisionnels · Réglables dans Paramètres → Classes.')+
+    (week===16?' Changements ponctuels du 15 au 18 décembre 2026.':'');
 }
 for(let w=1;w<=44;w++){
   const b=document.createElement('button');
@@ -105,7 +82,7 @@ for(let w=1;w<=44;w++){
 }
 $('prev').onclick=()=>render(week-1);
 $('next').onclick=()=>render(week+1);
-$('home').onclick=$('today').onclick=()=>render(current());
+$('today').onclick=()=>render(current());
 
 function parse(raw){
   const data=raw.replace(/\r?\n[ \t]/g,'').replaceAll('\r','');
@@ -170,15 +147,18 @@ $('file').onchange=()=>{
   if(file)load(()=>file,false);
 };
 $('reset').onclick=()=>{stop();render(week);};
+let connected=false;
 new MutationObserver(()=>{
   if($('app').hidden){
+    connected=false;
     stop();
     document.querySelector('.actions').append($('logout'));
-    document.querySelector('table').replaceChildren();
+    $('weekGrid').replaceChildren();
+    $('source').textContent='';
+    planner.close();
   }else{
     $('session').append($('logout'));
-    render(current());
-    if(!events && !timer)syncMoodle();
+    if(!connected){connected=true;planner.open();syncMoodle();}
   }
 }).observe($('app'),{attributes:true,attributeFilter:['hidden']});
-if(!$('app').hidden){$('session').append($('logout'));render(current());syncMoodle();}
+if(!$('app').hidden){$('session').append($('logout'));connected=true;planner.open();syncMoodle();}
