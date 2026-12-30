@@ -203,7 +203,7 @@ export function setupSeating({request,canUse}){
     $('seatUnassign').disabled=!active||!Object.values(draft.tables).includes(selected);
     if(!active)return;
     const remaining=draft.names.filter(name=>!Object.values(draft.tables).includes(name));
-    $('seatDragHint').textContent=selected?'Étiquette sélectionnée : '+selected+' → choisissez une place.':remaining.length+' élève(s) à placer · glissez une étiquette vers une table, ou cliquez sur l’étiquette puis sur une place.';
+    $('seatDragHint').textContent=selected?selected+' → choisissez une place.':remaining.length?remaining.length+' élève(s) à placer':'';
     for(const name of remaining){
       const b=el('button','seat-pool-label'+(selected===name?' selected':''),name);b.type='button';b.draggable=true;
       b.ondragstart=e=>startDrag(e,name);b.ondragend=endDrag;b.onclick=()=>{if(!listApplied())return;selected=selected===name?'':name;renderEdit();};

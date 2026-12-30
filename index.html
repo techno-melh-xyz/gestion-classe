@@ -54,7 +54,7 @@ details p{margin:10px 0}
 @media(max-width:700px){nav{gap:8px}nav strong{width:100%}.line h2,#range{width:100%}#app button{padding:6px 8px;font-size:13px}}
 </style>
 <link rel="stylesheet" href="./planner.css?v=3">
-<link rel="stylesheet" href="./seating.css?v=6">
+<link rel="stylesheet" href="./seating.css?v=7">
 </head>
 <body>
 <main>
@@ -150,7 +150,7 @@ details p{margin:10px 0}
 </section>
 <section class="board pane settings" id="seating" hidden>
   <div class="seat-editor-toolbar" aria-label="Commandes du plan de classe Techno1">
-    <button id="seatApplyNames" title="Saisir ou modifier manuellement la liste des élèves">Appliquer la liste</button>
+    <button id="seatApplyNames" title="Saisir ou modifier manuellement la liste des élèves">Modifier les prénoms</button>
     <button id="seatImportOVH" class="primary">Importer depuis OVH</button>
     <button id="seatImport">Importer JSON</button>
     <input id="seatFile" type="file" accept=".json,application/json" hidden>
@@ -158,8 +158,7 @@ details p{margin:10px 0}
     <button id="seatSave" class="primary">Enregistrer sur Moodle</button>
     <label class="seat-target-label">Classe ou groupe <select id="seatTarget"></select></label>
   </div>
-  <div class="seat-editor-info"><span id="seatCount"></span><span id="seatStatus" role="status"></span></div>
-  <div class="seat-editor-main"><div id="seatDragTools" class="seat-drag-tools" hidden><button id="seatRandom" class="primary">Affecter au hasard</button><button id="seatUnassign" disabled>Retirer la place sélectionnée</button><span id="seatDragHint" class="muted"></span><div id="seatPool" class="seat-pool" aria-label="Élèves à placer"></div></div><div class="tech-wrap" id="seatRoom"></div></div>
+  <div class="seat-editor-main"><div class="seat-editor-second"><div class="seat-editor-info"><span id="seatCount"></span><span id="seatStatus" role="status"></span></div><div id="seatDragTools" class="seat-drag-tools" hidden><button id="seatRandom" class="primary">Affecter au hasard</button><button id="seatUnassign" disabled>Retirer la place sélectionnée</button><span id="seatDragHint" class="muted" title="Glissez une étiquette vers une table, ou cliquez sur l’étiquette puis sur une place."></span><div id="seatPool" class="seat-pool" aria-label="Élèves à placer" title="Déposez ici une étiquette pour retirer son affectation à une table."></div></div></div><div class="tech-wrap" id="seatRoom"></div></div>
 </section>
 <section class="board pane settings" id="studentmenu" hidden>
   <div class="pageTitle"><h2>Menu élève</h2></div><div class="card student-menu-card">
@@ -202,7 +201,7 @@ details p{margin:10px 0}
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=7"></script>
-<script type="module" src="./planning.js?v=15"></script>
+<script type="module" src="./planning.js?v=16"></script>
 </body></html>
 
 

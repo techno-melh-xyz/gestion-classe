@@ -1,5 +1,5 @@
 import {setupMenuSettings} from './student-menu.js?v=2';
-import {setupSeating} from './seating.js?v=6';
+import {setupSeating} from './seating.js?v=7';
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
   cycle,dateError,lessonError} from './school.js?v=1';
 import {setupDocuments,localFiles,upload} from './documents.js?v=2';

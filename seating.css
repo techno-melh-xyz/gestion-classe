@@ -52,7 +52,7 @@
 #seatDialog #seatViewRoom .tech-room:not(.original-room){width:100%;height:100%;min-width:0;max-width:none;min-height:320px;aspect-ratio:auto}
 #seatDialog #seatViewRoom.original-view{max-height:none}
 #seatDialog .tech-student[draggable=true]{cursor:grab}
-#seatDialog .tech-front-zone{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:5px;padding:4px;overflow:auto;background:transparent;border:0;box-sizing:border-box}
+#seatDialog .tech-front-zone{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:5px;padding:4px;overflow:auto;background:transparent;border:0;border-top:1px dashed #b5b9bc;border-bottom:1px dashed #b5b9bc;border-radius:0;box-sizing:border-box}
 #app .tech-front-label{font-size:12px;line-height:1.05;font-weight:650;background:#fff;border:1px solid #8eb3aa;color:#214a45;padding:4px 7px;cursor:grab;flex-shrink:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .tech-front-zone.drop-hover{background:transparent!important;outline:2px dashed #0a7967;outline-offset:-2px}
 #app #studentPortraitDialog{width:max-content;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:14px;overflow:auto}
@@ -64,7 +64,12 @@
 #seating{width:calc(100% - 24px);max-width:none}
 .seat-editor-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .seat-target-label{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.seat-editor-info{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 8px}
+.seat-editor-second{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px}
+.seat-editor-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;margin:0}
+.seat-editor-second .seat-drag-tools{display:contents}
+.seat-editor-second .seat-pool{flex-basis:100%}
+.seat-editor-second .seat-pool:not(:has(.seat-pool-label)){flex-basis:auto;width:auto;min-height:0;padding:4px 8px}
+#seatDragHint:empty{display:none}
 #seatStatus{color:#315c60}
 #seating .tech-room{width:100%;max-width:none;min-width:660px;height:clamp(420px,calc(100dvh - 260px),780px);aspect-ratio:auto}
 #app #seating .seat-label{font-size:clamp(11px,.85vw,15px)}
