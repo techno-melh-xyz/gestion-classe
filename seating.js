@@ -168,7 +168,7 @@ function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(
 }
 export function setupSeating({request,canUse}){
   let target=seatTargets[0],draft=null,rev=0,generation=0,dirty=false,saving=false,editTransfer=null;
-  let selected='',dragging='';
+  let selected='',dragging='',groupsManaged=false;
   const selector=$('seatTarget');
   for(const key of seatTargets)selector.add(new Option(key.includes('Gr')?key:key+' · Classe entière',key));
   function status(msg){$('seatStatus').textContent=msg;}
@@ -224,10 +224,10 @@ export function setupSeating({request,canUse}){
     $('seatNames').value=draft?.names.join('\n')||'';
     $('seatRoom').replaceChildren();
     $('seatSave').disabled=!draft||saving;
-    $('seatApplyNames').disabled=!draft||!!editTransfer;
-    $('seatNames').disabled=!draft;
-    $('seatImport').disabled=!draft;
-    $('seatImportOVH').disabled=!draft||!!editTransfer;
+    $('seatApplyNames').disabled=!draft||!!editTransfer||groupsManaged;
+    $('seatNames').disabled=!draft||groupsManaged;
+    $('seatImport').disabled=!draft||groupsManaged;
+    $('seatImportOVH').disabled=!draft||!!editTransfer||groupsManaged;
     renderPool();
     if(!draft)return;
     $('seatRoom').append(room(target,draft,true,(area,id,name)=>{
@@ -239,17 +239,17 @@ export function setupSeating({request,canUse}){
     $('seatCount').textContent=draft.names.length+' élève(s) · '+Object.keys(draft.tables).length+'/'+tableIds(target).length+' places aux tables'+(half(target)?' · '+Object.keys(draft.pcs).length+'/14 postes PC':'');
   }
   async function loadEdit(key){
-    const id=++generation;editTransfer?.cancel();editTransfer=null;saving=false;selected=dragging='';target=key;selector.value=key;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';
+    const id=++generation;editTransfer?.cancel();editTransfer=null;saving=false;selected=dragging='';target=key;selector.value=key;draft=null;dirty=false;groupsManaged=false;renderEdit();$('seatCount').textContent='';
     if(!canUse()){status('Connectez-vous avec la synchronisation Moodle activée pour gérer les affectations.');return;}
     status('Chargement depuis Moodle…');
     try{const data=await request({op:'seatload',target:key});
       if(id!==generation)return;
       if(!Number.isInteger(data.seatrev)||!data.seating)throw Error('Installez la mise à jour du plugin Moodle Gestion de classe.');
-      draft=data.seating;rev=data.seatrev;renderEdit();status('Plan chargé depuis Moodle.');
+      draft=data.seating;rev=data.seatrev;groupsManaged=data.groupsmanaged===true;renderEdit();status(groupsManaged?'Plan chargé · Liste gérée dans Paramètres → Répartition des groupes.':'Plan chargé depuis Moodle.');
     }catch(e){if(id===generation)status(e.status===422?'Mettez à jour le plugin Moodle Gestion de classe (version 0.2.0-alpha).':e.message);}
   }
   function applyNames(text=$('seatNames').value){
-    if(!draft)return false;
+    if(!draft||groupsManaged)return false;
     try{
       const names=namesFrom(text);
       const keep=area=>Object.fromEntries(Object.entries(draft[area]).filter(([,n])=>names.includes(n)));
@@ -262,14 +262,14 @@ export function setupSeating({request,canUse}){
   selector.onchange=()=>{if(unsaved()&&!confirm('Abandonner les modifications non enregistrées ?')){selector.value=target;return;}loadEdit(selector.value);};
   const namesDialog=$('seatNamesDialog');
   $('seatApplyNames').onclick=()=>{
-    if(!draft||editTransfer)return;
+    if(!draft||editTransfer||groupsManaged)return;
     $('seatNames').value=draft.names.join('\n');$('seatNamesError').textContent='';
     namesDialog.showModal();
   };
   $('seatNamesConfirm').onclick=()=>{if(applyNames())namesDialog.close();};
   namesDialog.addEventListener('close',()=>{if(!namesDialog.open){$('seatNames').value=draft?.names.join('\n')||'';$('seatNamesError').textContent='';}});
   $('seatImportOVH').onclick=async()=>{
-    if(!draft||editTransfer)return;
+    if(!draft||editTransfer||groupsManaged)return;
     const id=generation;
     try{
       const transfer=openRoster(target,'names');editTransfer=transfer;$('seatImportOVH').disabled=true;$('seatApplyNames').disabled=true;
@@ -279,12 +279,12 @@ export function setupSeating({request,canUse}){
       const names=namesFrom(data.students.map(s=>s.name).join('\n'));
       if(applyNames(names.join('\n')))status(names.length+' élèves importés depuis OVH. Affectez les places et enregistrez sur Moodle.');
     }catch(e){if(id===generation)status(e.message);}
-    finally{if(id===generation){editTransfer=null;$('seatImportOVH').disabled=!draft;$('seatApplyNames').disabled=!draft;}}
+    finally{if(id===generation){editTransfer=null;$('seatImportOVH').disabled=!draft||groupsManaged;$('seatApplyNames').disabled=!draft||groupsManaged;}}
   };
   $('seatImport').onclick=()=>$('seatFile').click();
   $('seatFile').onchange=async()=>{
     const file=$('seatFile').files[0],id=generation;$('seatFile').value='';
-    if(!file||!draft)return;
+    if(!file||!draft||groupsManaged)return;
     try{if(file.size>20*1024*1024)throw Error('Fichier trop volumineux.');
       const obj=JSON.parse(await file.text());
       if(id!==generation)return;
@@ -307,7 +307,7 @@ export function setupSeating({request,canUse}){
   };
   $('seatReload').onclick=()=>{if(!unsaved()||confirm('Abandonner les modifications non enregistrées ?'))loadEdit(target);};
   let viewGeneration=0,viewKey='',viewPlan=emptyPlan(),viewTransfer=null,baseStatus='',portraitsLoaded=false,original=false;
-  let viewRev=0,viewLoaded=false,viewDirty=false,viewSaving=false,liveDrag=null;
+  let viewRev=0,viewLoaded=false,viewDirty=false,viewSaving=false,liveDrag=null,viewManaged=false;
   const portraits=new Map(),visible=new Set(),metrics=new Map();
   const actionMenu=$('studentActionMenu');
   function closeStudentMenu(){actionMenu.hidden=true;actionMenu.replaceChildren();}
@@ -397,11 +397,12 @@ export function setupSeating({request,canUse}){
     if(viewTransfer)return false;
     const id=viewGeneration;
     try{
-      const transfer=openRoster(viewKey,'portraits');viewTransfer=transfer;
+      const transfer=openRoster(viewManaged?viewKey.slice(0,3):viewKey,'portraits');viewTransfer=transfer;
       $('seatViewStatus').textContent='Autorisez la consultation dans la fenêtre OVH.';
       $('seatPortraitAll').disabled=true;
       const data=await transfer.promise;
       if(id!==viewGeneration||!$('seatDialog').open)return false;
+      if(viewManaged&&data.source!==viewKey.slice(0,3))throw Error('Choisissez le trombinoscope de la classe entière.');
       const assigned=new Set(viewPlan.names);
       for(const s of data.students){
         const name=s.name.trim().normalize('NFC');
@@ -437,7 +438,7 @@ export function setupSeating({request,canUse}){
   $('seatPortraitCompact').onclick=()=>{original=false;renderView();};
   $('seatPortraitHide').onclick=()=>{visible.clear();original=false;renderView();};
   async function view(key){
-    const id=++viewGeneration;clearPortraits();viewKey=key;viewPlan=emptyPlan();viewRev=0;viewLoaded=false;viewDirty=false;viewSaving=false;liveDrag=null;
+    const id=++viewGeneration;clearPortraits();viewKey=key;viewPlan=emptyPlan();viewRev=0;viewLoaded=false;viewDirty=false;viewSaving=false;liveDrag=null;viewManaged=false;
     $('seatViewTitle').textContent='Techno1 — '+key+(half(key)?'':' · Classe entière');
     baseStatus=canUse()?'Chargement depuis Moodle…':'Plan vierge · synchronisation Moodle nécessaire.';
     $('seatViewStatus').textContent=baseStatus;renderView();
@@ -446,7 +447,7 @@ export function setupSeating({request,canUse}){
     try{const data=await request({op:'seatload',target:key});
       if(id!==viewGeneration||!$('seatDialog').open)return;
       if(!data.seating||!Number.isInteger(data.seatrev))throw Error('Mise à jour du plugin Moodle nécessaire.');
-      viewPlan=data.seating;viewRev=data.seatrev;viewLoaded=true;renderView();
+      viewPlan=data.seating;viewRev=data.seatrev;viewManaged=data.groupsmanaged===true;viewLoaded=true;renderView();
       updateViewStatus(viewPlan.names.length?'':'Aucun élève affecté. Paramètres → Plans de classe.');
     }catch(e){if(id===viewGeneration&&$('seatDialog').open)$('seatViewStatus').textContent=e.message;}
   }

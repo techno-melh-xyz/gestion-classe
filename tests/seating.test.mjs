@@ -134,3 +134,25 @@ test('Zone de dépôt sous PC2 à gauche des tables et du bureau, dans les deux 
     assert.ok(zy+zh===g.teacher[1]+g.teacher[3]);
   }
 });
+
+import {initializeGroups,replaceGroupRoster,moveGroup,unassignedNames} from '../grouping.js';
+test('Reprise des groupes existants, doublons entre groupes à arbitrer',()=>{
+  const roster=initializeGroups([{names:['Léa.A','Paul.B','Emma.C']},{names:['Léa.A','Paul.B']},{names:['Paul.B','Emma.C']}]);
+  assert.deepEqual(roster.group1,['Léa.A']);
+  assert.deepEqual(roster.group2,['Emma.C']);
+  assert.deepEqual(unassignedNames(roster),['Paul.B']);
+});
+test('Déplacement exclusif entre groupes et retrait temporaire',()=>{
+  let roster={names:['Léa.A','Paul.B'],group1:['Léa.A'],group2:['Paul.B']};
+  roster=moveGroup(roster,'Léa.A','group2');
+  assert.deepEqual(roster.group1,[]);
+  assert.deepEqual(roster.group2,['Léa.A','Paul.B']);
+  roster=moveGroup(roster,'Paul.B','unassigned');
+  assert.deepEqual(unassignedNames(roster),['Paul.B']);
+  assert.equal(moveGroup(roster,'Intrus.C','group1'),roster);
+});
+test('Import actualisé préserve les groupes existants et laisse les nouveaux élèves à répartir',()=>{
+  const roster=replaceGroupRoster({names:['Léa.A','Paul.B'],group1:['Léa.A'],group2:['Paul.B']},['Léa.A','Emma.C']);
+  assert.deepEqual(roster,{names:['Léa.A','Emma.C'],group1:['Léa.A'],group2:[]});
+  assert.deepEqual(unassignedNames(roster),['Emma.C']);
+});

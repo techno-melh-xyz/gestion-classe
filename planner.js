@@ -1,5 +1,6 @@
 import {setupMenuSettings} from './student-menu.js?v=2';
-import {setupSeating} from './seating.js?v=7';
+import {setupSeating} from './seating.js?v=8';
+import {setupGrouping} from './grouping.js?v=1';
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
   cycle,dateError,lessonError} from './school.js?v=1';
 import {setupDocuments,localFiles,upload} from './documents.js?v=2';
@@ -83,6 +84,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
   const docs=setupDocuments(feedback,()=>cloud);
   const menuSettings=setupMenuSettings();
   const seating=setupSeating({request:body=>cloud.call(body),canUse:()=>!!cloud?.loaded});
+  const grouping=setupGrouping({request:body=>cloud.call(body),canUse:()=>!!cloud?.loaded});
   const localHelp=$('pdfHelp').textContent;
   let timer,localPlan=null,files=[];
   function signal(kind,message){
@@ -193,7 +195,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
   function applyCloud(next){
     state=next||fresh();
     if(page==='schedule')refresh();
-    else if(page!=='seating')show(page);
+    else if(!['seating','grouping'].includes(page))show(page);
   }
   function retry(){
     if(!cloud || cloud.busy || cloud.conflict || $('app').hidden || !navigator.onLine)return;
@@ -214,7 +216,9 @@ export function setupPlanner({weekData,goWeek,refresh}){
   });
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   function show(id,w){
+    if(page==='grouping' && id===page){menu(false);return;}
     if(page==='seating' && id!==page && !seating.canLeave())return;
+    if(page==='grouping' && id!==page && !grouping.canLeave())return;
     menu(false);
     page=id;
     if(id!=='calendar')pending=null;
@@ -225,6 +229,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
     if(id==='plan')renderPlan();
     if(id==='classes')classFields(state.rules);
     if(id==='seating')seating.show();
+    if(id==='grouping')grouping.show();
     if(id==='studentmenu')menuSettings.show();
     if(id==='calendar'){
       for(const k of Object.keys(fields))$(k).value=state.dates[k]||'';
@@ -625,6 +630,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
     $('syncAlert').hidden=true;
     docs.close();
     seating.close();
+    grouping.close();
     $('lesson').close();
     $('editForm').reset();
     for(const id of ['timeline','assignments','rules','milestones','datesHint'])$(id).replaceChildren();

@@ -54,7 +54,7 @@ details p{margin:10px 0}
 @media(max-width:700px){nav{gap:8px}nav strong{width:100%}.line h2,#range{width:100%}#app button{padding:6px 8px;font-size:13px}}
 </style>
 <link rel="stylesheet" href="./planner.css?v=3">
-<link rel="stylesheet" href="./seating.css?v=10">
+<link rel="stylesheet" href="./seating.css?v=11">
 </head>
 <body>
 <main>
@@ -69,7 +69,7 @@ details p{margin:10px 0}
 <nav aria-label="Menu principal"><strong>Gestion de classe</strong><button id="home" aria-current="page">Emploi du temps</button><button id="planner">Planificateur</button>
 <div class="dropdown">
 <button id="settings" aria-expanded="false" aria-controls="submenu">Paramètres ▾</button>
-<div id="submenu" hidden><button data-page="calendar">Calendrier</button><button data-page="classes">Classes</button><button data-page="seating">Plans de classe</button><button data-page="studentmenu">Menu élève</button><a class="submenu-link" href="./atelier-trombinoscope.html" target="_blank" rel="noopener noreferrer" aria-label="Trombinoscope illustré (nouvel onglet)">Trombinoscope illustré</a><a class="submenu-link" href="https://applications.cnc-machines.xyz/trombi/" target="_blank" rel="noopener noreferrer" aria-label="Trombinoscopes sur OVH (nouvel onglet)">Trombinoscopes sur OVH</a><button id="syncMenu">Synchronisation</button></div>
+<div id="submenu" hidden><button data-page="calendar">Calendrier</button><button data-page="classes">Classes</button><button data-page="seating">Plans de classe</button><button data-page="grouping">Répartition des groupes</button><button data-page="studentmenu">Menu élève</button><a class="submenu-link" href="./atelier-trombinoscope.html" target="_blank" rel="noopener noreferrer" aria-label="Trombinoscope illustré (nouvel onglet)">Trombinoscope illustré</a><a class="submenu-link" href="https://applications.cnc-machines.xyz/trombi/" target="_blank" rel="noopener noreferrer" aria-label="Trombinoscopes sur OVH (nouvel onglet)">Trombinoscopes sur OVH</a><button id="syncMenu">Synchronisation</button></div>
 </div><button id="syncStatus" data-kind="local" aria-live="polite">Mode local</button><span id="session"></span></nav>
 <div class="board" id="syncAlert" hidden><span id="syncAlertText"></span> <button id="syncDetails">Détails</button></div>
 <dialog id="syncDialog" aria-labelledby="syncTitle">
@@ -160,6 +160,18 @@ details p{margin:10px 0}
   </div>
   <div class="seat-editor-main"><div class="seat-editor-second"><div class="seat-editor-info"><span id="seatCount"></span><span id="seatStatus" role="status"></span></div><div id="seatDragTools" class="seat-drag-tools" hidden><button id="seatRandom" class="primary">Affecter au hasard</button><button id="seatUnassign" disabled>Retirer la place sélectionnée</button><span id="seatDragHint" class="muted" title="Glissez une étiquette vers une table, ou cliquez sur l’étiquette puis sur une place."></span><div id="seatPool" class="seat-pool" aria-label="Élèves à placer" title="Déposez ici une étiquette pour retirer son affectation à une table."></div></div></div><div class="tech-wrap" id="seatRoom"></div></div>
 </section>
+<section class="board pane settings" id="grouping" hidden>
+  <div class="pageTitle"><h2>Répartition des groupes</h2><label>Classe <select id="groupClass"></select></label></div>
+  <div class="group-toolbar"><button id="groupImport" class="primary">Importer depuis OVH</button><button id="groupManual">Modifier les prénoms</button><button id="groupReload">Recharger</button><button id="groupSave" class="primary">Enregistrer sur Moodle</button></div>
+  <p class="muted">Glissez les étiquettes vers le groupe 1 ou 2, ou sélectionnez un élève puis cliquez sur « Placer ici ». Les plans de classe sont mis à jour à l’enregistrement.</p>
+  <div class="group-info"><strong id="groupCount"></strong><span id="groupStatus" role="status"></span></div>
+  <div class="group-columns">
+    <section class="group-column" id="group-unassigned"><div class="group-heading"><h3>À répartir</h3><span class="group-size"></span></div><button class="group-place" disabled>Placer ici</button><div class="group-labels"></div></section>
+    <section class="group-column" id="group-group1"><div class="group-heading"><h3>Groupe 1</h3><span class="group-size"></span></div><button class="group-place" disabled>Placer ici</button><div class="group-labels"></div></section>
+    <section class="group-column" id="group-group2"><div class="group-heading"><h3>Groupe 2</h3><span class="group-size"></span></div><button class="group-place" disabled>Placer ici</button><div class="group-labels"></div></section>
+  </div>
+</section>
+<dialog id="groupNamesDialog" aria-labelledby="groupNamesTitle"><div class="tools"><h2 id="groupNamesTitle">Modifier la liste de la classe</h2><button data-close>Fermer</button></div><label for="groupNames">Prénom.Initiale (un par ligne)</label><textarea id="groupNames" rows="12"></textarea><p id="groupNamesError" role="alert"></p><div class="end"><button data-close>Annuler</button><button id="groupNamesConfirm" class="primary">Appliquer</button></div></dialog>
 <section class="board pane settings" id="studentmenu" hidden>
   <div class="pageTitle"><h2>Menu élève</h2></div><div class="card student-menu-card">
   <p>Choisissez les entrées visibles, leurs libellés et leur ordre dans le menu du plan de classe.</p>
@@ -201,7 +213,7 @@ details p{margin:10px 0}
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=7"></script>
-<script type="module" src="./planning.js?v=19"></script>
+<script type="module" src="./planning.js?v=20"></script>
 </body></html>
 
 

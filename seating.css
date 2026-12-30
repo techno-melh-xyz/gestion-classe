@@ -95,3 +95,19 @@
 #seatNamesDialog textarea{display:block;width:100%;min-height:180px;max-height:55dvh;resize:vertical;font:inherit;border:1px solid #b6c8cf;border-radius:7px;padding:9px}
 #seatNamesError{color:#a12727}
 @media(max-width:700px){.seat-target-label{margin-left:0}#seating{width:calc(100% - 12px)}}
+
+/* Répartition des élèves par demi-groupe. */
+#grouping{width:min(96%,1200px);max-width:none}
+.group-toolbar,.group-info,.group-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.group-info{margin:8px 0 12px;font-size:13px}
+#groupStatus{color:#315c60}
+.group-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.group-column{background:#fff;border:1px solid #c9d6db;border-radius:10px;padding:14px;min-height:320px}
+.group-column.drop-hover{outline:2px solid #0a7967;outline-offset:-2px;background:#eef8f3}
+.group-heading{justify-content:space-between;margin-bottom:8px}
+.group-size{font-size:12px;color:#527078}
+.group-labels{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;min-height:160px;padding-top:10px}
+#app .group-labels .seat-pool-label{font-size:14px;padding:6px 9px}
+#app .group-labels .seat-pool-label.selected{background:#d2f0e2}
+#groupNamesDialog textarea{width:100%;font:inherit;padding:9px;resize:vertical;max-height:55dvh;border:1px solid #b6c8cf;border-radius:7px}
+@media(max-width:700px){.group-columns{grid-template-columns:1fr}.group-column{min-height:160px}.group-labels{min-height:55px}}
