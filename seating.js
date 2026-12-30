@@ -1,4 +1,4 @@
-import {readMenu} from './student-menu.js?v=1';
+import {readMenu} from './student-menu.js?v=2';
 import {openRoster,jpegUrl} from './roster-bridge.js?v=1';
 export const seatClasses=['3-4','3-5','3-6','4-2','4-3','4-4','4-5'];
 export const seatTargets=seatClasses.flatMap(c=>[c,c+' · Gr 1',c+' · Gr 2']);
@@ -42,14 +42,31 @@ export function moveTable(plan,place,name){
   tables[place]=name;
   return {...plan,tables};
 }
+// Les placements aux tables et aux PC sont indépendants, y compris en séance.
+export function moveLiveSeat(plan,target,area,place,name){
+  if(!plan.names.includes(name)||!['tables','pcs'].includes(area))return plan;
+  if(!(area==='tables'?tableIds(target):pcIds(target)).includes(place))return plan;
+  const map={...plan[area]},from=Object.keys(map).find(k=>map[k]===name);
+  if(from===place)return plan;
+  const previous=map[place];
+  if(from){if(previous)map[from]=previous;else delete map[from];}
+  map[place]=name;
+  return {...plan,[area]:map};
+}
+export function releaseLiveSeat(plan,area,name){
+  if(!['tables','pcs'].includes(area)||!Object.values(plan[area]).includes(name))return plan;
+  return {...plan,[area]:Object.fromEntries(Object.entries(plan[area]).filter(([,n])=>n!==name))};
+}
 export function randomTables(plan,target,random=Math.random){
   const names=[...plan.names];
   for(let i=names.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}
   return {...plan,tables:Object.fromEntries(tableIds(target).slice(0,names.length).map((id,i)=>[id,names[i]]))};
 }
-function originalGeometry(target,metrics){
+function originalGeometry(target,metrics,availableWidth=0){
   const w=Math.max(156,...[...metrics.values()].map(m=>m.w)),h=Math.max(180,...[...metrics.values()].map(m=>m.h));
-  const pcw=half(target)?w+16:108,pch=half(target)?h+36:37,tw=2*w+18,th=h+40;
+  const pcw=half(target)?w+16:108,pch=half(target)?h+36:37,baseTw=2*w+18,th=h+40;
+  const minWidth=2*pcw+4*baseTw+158;
+  const tw=baseTw+Math.max(0,availableWidth-minWidth)/4;
   const x1=pcw+28,x2=x1+tw+16,x3=x2+tw+70,x4=x3+tw+16,rx=x4+tw+16;
   const top=pch+30,gap=2*pch+16;
   const rear=top+gap,mid=rear+th+gap,front=mid+th+gap,bottom=front+th+44;
@@ -57,14 +74,14 @@ function originalGeometry(target,metrics){
   return {w:totalW,h:totalH,cols:[x1,x2,x3,x4],rows:[front,mid,rear],tw,th,pcw,pch,
     pcs:[[12,mid+th+8],[12,mid+th+8+pch],[12,rear+th+8],[12,rear+th+8+pch],[12,top],[12,top+pch],
     [x1,10],[rx,top],[rx,top+pch],[rx,rear+th+8],[rx,rear+th+8+pch],[rx,mid+th+8],[rx,mid+th+8+pch],[rx,bottom]],
-    teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,10,Math.min(tw,220),42]};
+    frontZone:[x1,front+th+5,x4+tw-x1,35],teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,10,Math.min(tw,220),42]};
 }
 function px(e,x,y,w,h){Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});return e;}
 const $=id=>document.getElementById(id);
 function el(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;}
 function position(e,x,y,w,h){Object.assign(e.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});return e;}
 function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(),opts={}){
-  const geometry=opts.original?originalGeometry(target,opts.metrics):null;
+  const geometry=opts.original?originalGeometry(target,opts.metrics,opts.availableWidth):null;
   const floor=el('div','tech-room'+(geometry?' original-room':''));
   if(geometry){floor.style.width=geometry.w+'px';floor.style.height=geometry.h+'px';}
 
@@ -93,12 +110,21 @@ function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(
         const name=el('button','tech-name tech-student',value);name.type='button';
         name.title='Menu de l’élève';name.setAttribute('aria-haspopup','true');
         name.onclick=()=>onChange?.(value,name);
+        if(opts.live){
+          name.draggable=true;name.title='Glisser pour déplacer · cliquer pour le menu';
+          name.ondragstart=e=>opts.startLiveDrag(e,value,area);name.ondragend=opts.endLiveDrag;
+        }
         if(visible.has(value)&&portraits.has(value)){
-          const image=el('img','tech-portrait');image.src=portraits.get(value);image.alt='Portrait illustré';
+          const image=el('img','tech-portrait');image.src=portraits.get(value);image.alt='Portrait illustré';image.draggable=false;
           wrap.append(image);
         }
         wrap.append(name);
       }else wrap.append(el('span','tech-name','Libre'));
+      if(opts.live){
+        wrap.ondragover=e=>{if(opts.canDrop(area)){e.preventDefault();e.dataTransfer.dropEffect='move';wrap.classList.add('drop-hover');}};
+        wrap.ondragleave=()=>wrap.classList.remove('drop-hover');
+        wrap.ondrop=e=>{e.preventDefault();wrap.classList.remove('drop-hover');opts.dropLive(area,id);};
+      }
     }
     return wrap;
   }
@@ -120,6 +146,21 @@ function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(
     if(half(target))pc.append(seat('pcs',label));floor.append(pc);
   });
   floor.append(geometry?px(el('div','tech-machine','CNC'),...geometry.cnc):position(el('div','tech-machine','CNC'),34,2,18,6));
+  if(opts.live){
+    const zone=geometry?px(el('div','tech-front-zone'),...geometry.frontZone):position(el('div','tech-front-zone'),17,85,66,6);
+    zone.append(el('span','tech-zone-label','Devant les tables'));
+    const unplaced=plan.names.filter(name=>!Object.values(plan.tables).includes(name));
+    for(const value of unplaced){
+      const label=el('button','tech-front-label',value);label.type='button';label.draggable=true;
+      label.title='Glisser vers une table · cliquer pour le menu';label.onclick=()=>onChange?.(value,label);
+      label.ondragstart=e=>opts.startLiveDrag(e,value,'tables');label.ondragend=opts.endLiveDrag;
+      zone.append(label);
+    }
+    zone.ondragover=e=>{if(opts.canDrop('tables')){e.preventDefault();e.dataTransfer.dropEffect='move';zone.classList.add('drop-hover');}};
+    zone.ondragleave=()=>zone.classList.remove('drop-hover');
+    zone.ondrop=e=>{e.preventDefault();zone.classList.remove('drop-hover');opts.dropFront();};
+    floor.append(zone);
+  }
   floor.append(geometry?px(el('div','tech-teacher','Bureau professeur'),...geometry.teacher):position(el('div','tech-teacher','Bureau professeur'),23,92,55,5));
   return floor;
 }
@@ -258,6 +299,7 @@ export function setupSeating({request,canUse}){
   };
   $('seatReload').onclick=()=>{if(!unsaved()||confirm('Abandonner les modifications non enregistrées ?'))loadEdit(target);};
   let viewGeneration=0,viewKey='',viewPlan=emptyPlan(),viewTransfer=null,baseStatus='',portraitsLoaded=false,original=false;
+  let viewRev=0,viewLoaded=false,viewDirty=false,viewSaving=false,liveDrag=null;
   const portraits=new Map(),visible=new Set(),metrics=new Map();
   const actionMenu=$('studentActionMenu');
   function closeStudentMenu(){actionMenu.hidden=true;actionMenu.replaceChildren();}
@@ -267,7 +309,7 @@ export function setupSeating({request,canUse}){
     for(const item of readMenu().filter(x=>x.enabled)){
       const b=el('button','student-action-item',item.label);b.type='button';
       b.onclick=()=>{
-        if(item.id==='portrait'){closeStudentMenu();togglePortrait(name);}
+        if(item.id==='portrait'){closeStudentMenu();showIndividualPortrait(name);}
         else{const msg=el('p','muted',item.label+' : rubrique à définir dans les prochaines évolutions.');actionMenu.querySelector('p')?.remove();actionMenu.append(msg);}
       };actionMenu.append(b);
     }
@@ -276,21 +318,71 @@ export function setupSeating({request,canUse}){
     actionMenu.style.top=Math.max(6,Math.min(r.bottom+4,innerHeight-mh-8))+'px';
     actionMenu.querySelector('button')?.focus();
   }
-  document.addEventListener('pointerdown',e=>{if(!actionMenu.hidden&&!actionMenu.contains(e.target)&&!e.target.closest('.tech-student'))closeStudentMenu();});
+  document.addEventListener('pointerdown',e=>{if(!actionMenu.hidden&&!actionMenu.contains(e.target)&&!e.target.closest('.tech-student,.tech-front-label'))closeStudentMenu();});
   $('seatDialog').addEventListener('keydown',e=>{if(e.key==='Escape'&&!actionMenu.hidden){e.preventDefault();e.stopPropagation();closeStudentMenu();}});
+  const portraitDialog=$('studentPortraitDialog');
+  portraitDialog.addEventListener('close',()=>{$('studentPortraitContent').replaceChildren();$('studentPortraitTitle').textContent='';});
   function clearPortraits(){
+    if(portraitDialog.open)portraitDialog.close();
+    $('studentPortraitContent').replaceChildren();
     viewTransfer?.cancel();viewTransfer=null;
     for(const url of portraits.values())URL.revokeObjectURL(url);
     portraits.clear();visible.clear();metrics.clear();portraitsLoaded=false;original=false;closeStudentMenu();
   }
   function assignedNames(){return new Set([...Object.values(viewPlan.tables),...Object.values(viewPlan.pcs)]);}
+  function countView(){
+    return Object.keys(viewPlan.tables).length+' aux tables'+(half(viewKey)?' · '+Object.keys(viewPlan.pcs).length+' aux ordinateurs':'')+' · '+viewPlan.names.filter(n=>!Object.values(viewPlan.tables).includes(n)).length+' devant les tables';
+  }
+  function updateViewStatus(message){
+    baseStatus=countView()+' · Glissez les étiquettes ou cliquez pour ouvrir le menu.';
+    $('seatViewStatus').textContent=message||baseStatus+(viewDirty?' · Modifications non enregistrées.':'');
+  }
+  function startLiveDrag(e,name,area){
+    if(!viewLoaded||viewSaving||!viewPlan.names.includes(name)){e.preventDefault();return;}
+    closeStudentMenu();liveDrag={name,area};e.dataTransfer.setData('text/plain','techno-place');e.dataTransfer.effectAllowed='move';
+  }
+  function endLiveDrag(){liveDrag=null;}
+  function canDrop(area){return !!liveDrag&&viewLoaded&&!viewSaving&&liveDrag.area===area;}
+  function changedView(next){
+    if(next===viewPlan)return;
+    viewPlan=next;viewDirty=true;renderView();updateViewStatus();
+  }
+  function dropLive(area,id){
+    if(!canDrop(area))return;
+    const name=liveDrag.name;liveDrag=null;changedView(moveLiveSeat(viewPlan,viewKey,area,id,name));
+  }
+  function dropFront(){
+    if(!canDrop('tables'))return;
+    const name=liveDrag.name;liveDrag=null;changedView(releaseLiveSeat(viewPlan,'tables',name));
+  }
+  $('seatViewSave').onclick=async()=>{
+    if(!viewLoaded||!viewDirty||viewSaving)return;
+    const id=viewGeneration,submitted=structuredClone(viewPlan);
+    viewSaving=true;liveDrag=null;renderView();updateViewStatus('Enregistrement des places sur Moodle…');
+    try{
+      const data=await request({op:'seatsave',target:viewKey,seatrev:viewRev,seating:submitted});
+      if(id!==viewGeneration)return;
+      if(data.seatrev!==viewRev+1)throw Error('Enregistrement non confirmé.');
+      viewRev=data.seatrev;viewDirty=false;updateViewStatus('Places enregistrées sur Moodle.');
+    }catch(e){if(id===viewGeneration)updateViewStatus(e.status===409?'Ce plan a changé sur un autre appareil. Vos changements ne sont pas enregistrés. Fermez puis rechargez le plan.':e.message);}
+    finally{if(id===viewGeneration){viewSaving=false;renderView();}}
+  };
+  function requestCloseView(){
+    if(viewSaving){updateViewStatus('Attendez la fin de l’enregistrement sur Moodle.');return;}
+    if(viewDirty&&!confirm('Fermer sans enregistrer les changements de place ?'))return;
+    $('seatDialog').close();
+  }
+  $('seatViewClose').onclick=requestCloseView;
+  $('seatDialog').addEventListener('cancel',e=>{e.preventDefault();requestCloseView();});
   function renderView(){
     closeStudentMenu();
     $('seatViewRoom').classList.toggle('original-view',original);
-    $('seatViewRoom').replaceChildren(room(viewKey,viewPlan,false,openStudentMenu,portraits,visible,{original,metrics}));
+    $('seatViewRoom').replaceChildren(room(viewKey,viewPlan,false,openStudentMenu,portraits,visible,{original,metrics,availableWidth:Math.max(0,$('seatViewRoom').clientWidth-10),live:viewLoaded,startLiveDrag,endLiveDrag,canDrop,dropLive,dropFront}));
     $('seatPortraitAll').disabled=!assignedNames().size||!!viewTransfer;
     $('seatPortraitHide').disabled=!visible.size;
     $('seatPortraitCompact').disabled=!original;
+    $('seatViewSave').disabled=!viewLoaded||!viewDirty||viewSaving;
+    $('seatViewClose').disabled=viewSaving;
   }
   async function getPortraits(){
     if(portraitsLoaded)return true;
@@ -302,7 +394,7 @@ export function setupSeating({request,canUse}){
       $('seatPortraitAll').disabled=true;
       const data=await transfer.promise;
       if(id!==viewGeneration||!$('seatDialog').open)return false;
-      const assigned=assignedNames();
+      const assigned=new Set(viewPlan.names);
       for(const s of data.students){
         const name=s.name.trim().normalize('NFC');
         if(!assigned.has(name)||portraits.has(name))continue;
@@ -314,17 +406,19 @@ export function setupSeating({request,canUse}){
       }));
       if(id!==viewGeneration||!$('seatDialog').open)return false;
       portraitsLoaded=true;
-      $('seatViewStatus').textContent=baseStatus+' · '+portraits.size+' portrait(s) disponible(s).';
+      $('seatViewStatus').textContent=baseStatus+' · '+portraits.size+' portrait(s) disponible(s).'+(viewDirty?' · Modifications non enregistrées.':'');
       return true;
     }catch(e){if(id===viewGeneration)$('seatViewStatus').textContent=e.message;return false;}
     finally{if(id===viewGeneration){viewTransfer=null;renderView();}}
   }
-  async function togglePortrait(name){
-    if(visible.has(name)){visible.delete(name);renderView();return;}
+  async function showIndividualPortrait(name){
     const id=viewGeneration;
-    if(!await getPortraits()||id!==viewGeneration)return;
+    if(!await getPortraits()||id!==viewGeneration||!$('seatDialog').open)return;
     if(!portraits.has(name)){$('seatViewStatus').textContent='Portrait indisponible : vérifiez le libellé et le groupe sur OVH.';return;}
-    visible.add(name);renderView();
+    $('studentPortraitTitle').textContent=name;
+    const image=el('img','individual-portrait');image.src=portraits.get(name);image.alt='Portrait illustré de '+name;image.draggable=false;
+    $('studentPortraitContent').replaceChildren(image);
+    if(!portraitDialog.open)portraitDialog.showModal();
   }
   $('seatPortraitAll').onclick=async()=>{
     const id=viewGeneration;
@@ -335,7 +429,7 @@ export function setupSeating({request,canUse}){
   $('seatPortraitCompact').onclick=()=>{original=false;renderView();};
   $('seatPortraitHide').onclick=()=>{visible.clear();original=false;renderView();};
   async function view(key){
-    const id=++viewGeneration;clearPortraits();viewKey=key;viewPlan=emptyPlan();
+    const id=++viewGeneration;clearPortraits();viewKey=key;viewPlan=emptyPlan();viewRev=0;viewLoaded=false;viewDirty=false;viewSaving=false;liveDrag=null;
     $('seatViewTitle').textContent='Techno1 — '+key+(half(key)?'':' · Classe entière');
     baseStatus=canUse()?'Chargement depuis Moodle…':'Plan vierge · synchronisation Moodle nécessaire.';
     $('seatViewStatus').textContent=baseStatus;renderView();
@@ -343,17 +437,17 @@ export function setupSeating({request,canUse}){
     if(!canUse())return;
     try{const data=await request({op:'seatload',target:key});
       if(id!==viewGeneration||!$('seatDialog').open)return;
-      if(!data.seating)throw Error('Mise à jour du plugin Moodle nécessaire.');
-      viewPlan=data.seating;renderView();
-      baseStatus=viewPlan.names.length?Object.keys(viewPlan.tables).length+' aux tables'+(half(key)?' · '+Object.keys(viewPlan.pcs).length+' aux ordinateurs':'')+' · Cliquez sur une étiquette pour ouvrir le menu de l’élève.':'Aucun élève affecté. Paramètres → Plans de classe.';
-      $('seatViewStatus').textContent=baseStatus;
+      if(!data.seating||!Number.isInteger(data.seatrev))throw Error('Mise à jour du plugin Moodle nécessaire.');
+      viewPlan=data.seating;viewRev=data.seatrev;viewLoaded=true;renderView();
+      updateViewStatus(viewPlan.names.length?'':'Aucun élève affecté. Paramètres → Plans de classe.');
     }catch(e){if(id===viewGeneration&&$('seatDialog').open)$('seatViewStatus').textContent=e.message;}
   }
-  $('seatDialog').addEventListener('close',()=>{viewGeneration++;clearPortraits();viewPlan=emptyPlan();$('seatViewRoom').replaceChildren();$('seatViewStatus').textContent='';});
+  $('seatDialog').addEventListener('close',()=>{viewGeneration++;clearPortraits();viewPlan=emptyPlan();viewLoaded=viewDirty=viewSaving=false;liveDrag=null;$('seatViewRoom').replaceChildren();$('seatViewStatus').textContent='';});
   return {show:()=>loadEdit(target),view,canLeave:()=>{
       if(unsaved()&&!confirm('Abandonner les modifications non enregistrées ?'))return false;
       generation++;editTransfer?.cancel();editTransfer=null;return true;
     },
-    close(){generation++;viewGeneration++;editTransfer?.cancel();editTransfer=null;clearPortraits();viewPlan=emptyPlan();saving=false;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';status('');$('seatDialog').close();$('seatViewRoom').replaceChildren();}};
+    close(){generation++;viewGeneration++;editTransfer?.cancel();editTransfer=null;clearPortraits();viewPlan=emptyPlan();viewLoaded=viewDirty=viewSaving=false;liveDrag=null;saving=false;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';status('');$('seatDialog').close();$('seatViewRoom').replaceChildren();}};
 }
+
 

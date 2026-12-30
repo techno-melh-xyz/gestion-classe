@@ -45,3 +45,21 @@
 .original-room .tech-portrait{display:block;width:auto;height:auto;max-width:none;max-height:none;object-fit:initial;flex-shrink:0}
 .original-room .tech-student{font-size:14px!important}
 .original-room .tech-seat{overflow:visible}
+
+/* Le plan en consultation utilise tout le rectangle disponible, sans contrainte de ratio. */
+#app #seatDialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);padding:12px}
+#app #seatDialog[open]{display:flex;flex-direction:column}
+#seatDialog .tools{flex-shrink:0}
+#seatViewStatus{flex-shrink:0}
+#seatViewRoom.tech-wrap{flex:1;min-height:0;max-height:none;overflow:auto}
+#seatDialog #seatViewRoom .tech-room:not(.original-room){width:100%;height:100%;min-width:0;max-width:none;min-height:320px;aspect-ratio:auto}
+#seatDialog #seatViewRoom.original-view{max-height:none}
+#seatDialog .tech-student[draggable=true]{cursor:grab}
+#seatDialog .tech-front-zone{display:flex;align-items:center;gap:5px;padding:4px 7px;overflow-x:auto;overflow-y:hidden;background:#e9f1ea;border:1px dashed #85aaa0;border-radius:6px;white-space:nowrap;box-sizing:border-box}
+.tech-zone-label{font-size:11px;font-weight:650;color:#395e54;flex-shrink:0}
+#app .tech-front-label{font-size:12px;line-height:1.05;font-weight:650;background:#fff;border:1px solid #8eb3aa;color:#214a45;padding:4px 7px;cursor:grab;flex-shrink:0}
+.tech-front-zone.drop-hover{background:#d2f0e2!important;outline:2px solid #0a7967;outline-offset:-1px}
+#app #studentPortraitDialog{width:max-content;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:14px;overflow:auto}
+#studentPortraitContent{display:flex;justify-content:center;align-items:center;overflow:auto}
+#studentPortraitContent .individual-portrait{display:block;width:auto;height:auto;max-width:none;max-height:none;object-fit:initial;flex-shrink:0}
+@media(max-width:600px){#seatDialog #seatViewRoom .tech-room:not(.original-room){min-width:530px}#app #seatDialog{padding:7px}}

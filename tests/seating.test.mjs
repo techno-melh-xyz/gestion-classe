@@ -73,8 +73,43 @@ test('Répartition aléatoire : 24 places sans doublon et excédents non placés
   assert.deepEqual(plan.tables,{});
 });
 test('Menu par défaut, ordre et validation des réglages',()=>{
-  const menu=defaultMenu();assert.deepEqual(menu.map(x=>x.label),['Trombinoscope','Participation','Rigueur et comportement']);
+  const menu=defaultMenu();assert.deepEqual(menu.map(x=>x.label),['Participation','Rigueur et comportement','Trombinoscope']);
   const custom=normalizeMenu([{id:'conduct',label:'Comportement',enabled:false},{id:'portrait',label:'Portrait',enabled:true}]);
   assert.deepEqual(custom.map(x=>x.id),['conduct','portrait','participation']);
   assert.equal(custom[0].enabled,false);
+});
+
+import {moveLiveSeat,releaseLiveSeat} from '../seating.js';
+test('Déplacer en séance, échanger les places et mettre devant les tables',()=>{
+  const plan={names:['Élève.A','Élève.B','Élève.C'],tables:{T1A:'Élève.A',T1B:'Élève.B'},pcs:{}};
+  const moved=moveLiveSeat(plan,'3-4','tables','T2A','Élève.A');
+  assert.deepEqual(moved.tables,{T1B:'Élève.B',T2A:'Élève.A'});
+  const swapped=moveLiveSeat(moved,'3-4','tables','T1B','Élève.A');
+  assert.deepEqual(swapped.tables,{T1B:'Élève.A',T2A:'Élève.B'});
+  const released=releaseLiveSeat(swapped,'tables','Élève.A');
+  assert.deepEqual(released.tables,{T2A:'Élève.B'});
+  assert.deepEqual(released.names,plan.names);
+  assert.deepEqual(moveLiveSeat(released,'3-4','tables','T3B','Élève.A').tables,{T2A:'Élève.B',T3B:'Élève.A'});
+});
+test('En demi-classe, les PC et les tables restent indépendants et les places invalides sont refusées',()=>{
+  const plan={names:['Élève.A','Élève.B'],tables:{T1A:'Élève.A'},pcs:{PC1:'Élève.A',PC2:'Élève.B'}};
+  const swapped=moveLiveSeat(plan,'3-4 · Gr 1','pcs','PC2','Élève.A');
+  assert.deepEqual(swapped.pcs,{PC1:'Élève.B',PC2:'Élève.A'});
+  assert.deepEqual(swapped.tables,plan.tables);
+  assert.equal(moveLiveSeat(plan,'3-4 · Gr 1','tables','T1B','Élève.A'),plan);
+  assert.equal(moveLiveSeat(plan,'3-4','pcs','PC2','Élève.A'),plan);
+});
+test('Migration de l’ancien ordre du menu : Trombinoscope en dernière position',async()=>{
+  const {readMenu}=await import('../student-menu.js');
+  const data=new Map([['gestion-classe:menu-eleve:v1',JSON.stringify([
+    {id:'portrait',label:'Portrait',enabled:true},{id:'conduct',label:'Comportement',enabled:true},{id:'participation',label:'Participation',enabled:false}
+  ])]]);
+  const old=globalThis.localStorage;
+  globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  try{
+    const menu=readMenu();
+    assert.deepEqual(menu.map(x=>x.id),['conduct','participation','portrait']);
+    assert.equal(menu[1].enabled,false);assert.equal(menu[2].label,'Portrait');
+    assert.ok(data.has('gestion-classe:menu-eleve:v2'));
+  }finally{if(old===undefined)delete globalThis.localStorage;else globalThis.localStorage=old;}
 });

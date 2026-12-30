@@ -1,9 +1,10 @@
 const DEFAULT_MENU=[
-  {id:'portrait',label:'Trombinoscope',enabled:true},
   {id:'participation',label:'Participation',enabled:true},
-  {id:'conduct',label:'Rigueur et comportement',enabled:true}
+  {id:'conduct',label:'Rigueur et comportement',enabled:true},
+  {id:'portrait',label:'Trombinoscope',enabled:true}
 ];
-const KEY='gestion-classe:menu-eleve:v1';
+const KEY='gestion-classe:menu-eleve:v2';
+const OLD_KEY='gestion-classe:menu-eleve:v1';
 export function defaultMenu(){return DEFAULT_MENU.map(x=>({...x}));}
 export function normalizeMenu(value){
   if(!Array.isArray(value))return defaultMenu();
@@ -18,7 +19,15 @@ export function normalizeMenu(value){
   return valid;
 }
 export function readMenu(){
-  try{return normalizeMenu(JSON.parse(localStorage.getItem(KEY)));}catch{return defaultMenu();}
+  try{
+    const current=localStorage.getItem(KEY);
+    if(current!==null)return normalizeMenu(JSON.parse(current));
+    // Migration unique : placer Trombinoscope en dernier sans perdre les choix précédents.
+    const menu=normalizeMenu(JSON.parse(localStorage.getItem(OLD_KEY)));
+    const reordered=[...menu.filter(x=>x.id!=='portrait'),...menu.filter(x=>x.id==='portrait')];
+    localStorage.setItem(KEY,JSON.stringify(reordered));
+    return reordered;
+  }catch{return defaultMenu();}
 }
 export function setupMenuSettings(){
   const root=document.getElementById('studentMenuSettings'),status=document.getElementById('studentMenuStatus');
@@ -45,3 +54,4 @@ export function setupMenuSettings(){
   document.getElementById('studentMenuReset').onclick=()=>{draft=defaultMenu();render();status.textContent='Menu rétabli. Cliquez sur Enregistrer pour appliquer.';};
   return {show(){draft=readMenu();render();status.textContent='';}};
 }
+
