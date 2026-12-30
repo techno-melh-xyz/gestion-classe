@@ -52,3 +52,29 @@ test('Réponse OVH liée au groupe, au mode et au nonce',()=>{
   assert.equal(validBridgeMessage({...data,students:Array(41).fill({name:'Élève.A'})},'abc123','names','4-3 · Gr 1'),false);
   assert.throws(()=>jpegUrl('invalid'));
 });
+
+import {moveTable,randomTables} from '../seating.js';
+import {defaultMenu,normalizeMenu} from '../student-menu.js';
+test('Glisser-déposer échange les élèves déjà placés et conserve les autres places',()=>{
+  const plan={names:['Élève.A','Élève.B','Élève.C'],tables:{T1A:'Élève.A',T1B:'Élève.B'},pcs:{}};
+  const moved=moveTable(plan,'T1B','Élève.A');
+  assert.deepEqual(moved.tables,{T1A:'Élève.B',T1B:'Élève.A'});
+  assert.deepEqual(moveTable(moved,'T2A','Élève.A').tables,{T1A:'Élève.B',T2A:'Élève.A'});
+  assert.deepEqual(moveTable(plan,'T1A','Élève.C').tables,{T1A:'Élève.C',T1B:'Élève.B'});
+  assert.equal(moveTable(plan,'T13A','Élève.C'),plan);
+});
+test('Répartition aléatoire : 24 places sans doublon et excédents non placés',()=>{
+  const names=Array.from({length:28},(_,i)=>'Élève.'+i);
+  const plan={names,tables:{},pcs:{}};
+  const result=randomTables(plan,'3-4',()=>.5);
+  assert.equal(Object.keys(result.tables).length,24);
+  assert.equal(new Set(Object.values(result.tables)).size,24);
+  assert.equal(names.filter(n=>!Object.values(result.tables).includes(n)).length,4);
+  assert.deepEqual(plan.tables,{});
+});
+test('Menu par défaut, ordre et validation des réglages',()=>{
+  const menu=defaultMenu();assert.deepEqual(menu.map(x=>x.label),['Trombinoscope','Participation','Rigueur et comportement']);
+  const custom=normalizeMenu([{id:'conduct',label:'Comportement',enabled:false},{id:'portrait',label:'Portrait',enabled:true}]);
+  assert.deepEqual(custom.map(x=>x.id),['conduct','portrait','participation']);
+  assert.equal(custom[0].enabled,false);
+});

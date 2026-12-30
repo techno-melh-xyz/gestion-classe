@@ -1,4 +1,5 @@
-import {setupSeating} from './seating.js?v=3';
+import {setupMenuSettings} from './student-menu.js?v=1';
+import {setupSeating} from './seating.js?v=4';
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
   cycle,dateError,lessonError} from './school.js?v=1';
 import {setupDocuments,localFiles,upload} from './documents.js?v=2';
@@ -80,6 +81,7 @@ function save(changes,error){
 
 export function setupPlanner({weekData,goWeek,refresh}){
   const docs=setupDocuments(feedback,()=>cloud);
+  const menuSettings=setupMenuSettings();
   const seating=setupSeating({request:body=>cloud.call(body),canUse:()=>!!cloud?.loaded});
   const localHelp=$('pdfHelp').textContent;
   let timer,localPlan=null,files=[];
@@ -223,6 +225,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
     if(id==='plan')renderPlan();
     if(id==='classes')classFields(state.rules);
     if(id==='seating')seating.show();
+    if(id==='studentmenu')menuSettings.show();
     if(id==='calendar'){
       for(const k of Object.keys(fields))$(k).value=state.dates[k]||'';
       $('dateError').textContent='';
@@ -634,5 +637,6 @@ export function setupPlanner({weekData,goWeek,refresh}){
   }
   return {open,close,weekExtras,showSeating:seating.view};
 }
+
 
 

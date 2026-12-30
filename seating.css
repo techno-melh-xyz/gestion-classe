@@ -27,3 +27,21 @@
 .tech-pc .tech-label,.tech-table .tech-label{font-size:clamp(9px,.8vw,12px)}
 .tech-pc .tech-seat{flex:1;min-height:0}
 @media(max-width:600px){#app #seatDialog{padding:7px;max-height:98dvh;overflow:auto}#seatDialog .tech-room{min-width:530px;width:100%;max-width:none}#seatDialog .tech-wrap{overflow:auto}.seat-view-actions{margin-left:0}}
+
+.seat-editor-main{min-width:0}.seat-drag-tools{margin:0 0 10px;padding:12px;background:#fff;border:1px solid #d5dfe6;border-radius:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.seat-drag-tools .muted{font-size:13px}.seat-pool{display:flex;flex-wrap:wrap;gap:5px;width:100%;min-height:39px;padding:7px;border:1px dashed #b5c5c7;border-radius:6px;background:#f8faf9}
+#app .seat-pool-label,#app .seat-label{padding:4px 6px;font-size:12px;font-weight:650;line-height:1.15;background:#fff;color:#214a45;border:1px solid #8eb3aa;border-radius:4px;cursor:grab;overflow-wrap:anywhere;white-space:normal}
+#app .seat-label{width:100%;height:100%;min-width:0;padding:2px;font-size:11px;border:0;border-radius:3px;cursor:pointer;background:transparent}
+#app .tech-seat.filled .seat-label{cursor:grab}
+#app .seat-pool-label.selected,#app .seat-label.selected,.tech-seat.drop-hover{background:#d2f0e2!important;outline:2px solid #0a7967;outline-offset:-1px}
+#app .student-action-menu{position:fixed;z-index:10;width:238px;max-width:90vw;padding:8px;background:#fff;border:1px solid #9aafb5;border-radius:9px;box-shadow:0 8px 26px #173a4750}
+.student-action-title{display:block;padding:7px 9px;border-bottom:1px solid #e3e9e9;margin-bottom:4px}
+#app .student-action-item{display:block;width:100%;text-align:left;border:0;background:#fff;padding:8px 9px;white-space:normal}
+#app .student-action-item:hover{background:#e2f2eb}
+.student-action-menu p{font-size:12px;margin:6px 9px}
+.student-menu-card{max-width:650px}.student-menu-setting{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;margin-bottom:10px}.student-menu-setting input[type=checkbox]{width:18px;height:18px}
+#seatDialog .tech-wrap.original-view{overflow:auto;max-height:calc(96dvh - 110px)}
+#seatDialog .tech-room.original-room{max-width:none;min-width:0;aspect-ratio:auto;margin:0}
+.original-room .tech-seat:has(.tech-portrait){flex-direction:column;justify-content:center;gap:2px}
+.original-room .tech-portrait{display:block;width:auto;height:auto;max-width:none;max-height:none;object-fit:initial;flex-shrink:0}
+.original-room .tech-student{font-size:14px!important}
+.original-room .tech-seat{overflow:visible}
