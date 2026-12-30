@@ -131,3 +131,7 @@ body:has(dialog[open]){overflow:hidden}
 #syncInfo,#syncResult,#localPreview{overflow-wrap:anywhere}
 #syncDialog .end{gap:7px}
 #app #submenu{width:193px}
+
+#app #submenu{width:218px}
+#app #submenu .submenu-link{display:block;width:100%;text-align:left;padding:10px 14px;border:0;border-radius:7px;background:white;color:#244451;font-size:14px;font-weight:650;line-height:inherit;text-decoration:none}
+#app #submenu .submenu-link:hover{background:#def6ef;color:#075e54}
