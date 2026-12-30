@@ -1,8 +1,13 @@
 /* Emploi du temps : mercredi resserré, plan de classe à côté du cours. */
 #weekGrid{min-width:800px}
+#weekGrid thead th{padding:5px 3px;line-height:1.2;height:29px}
+#weekGrid thead .week-wednesday-heading{font-size:12px;white-space:nowrap;overflow-wrap:normal}
+#weekGrid tbody :is(th,td){height:35px;padding:2px 3px;line-height:1.2}
+#weekGrid td small{line-height:1.15}
+#app #weekGrid :is(.lessonChip,.addChip){margin:1px auto;padding:1px 6px;line-height:1.2}
 #weekGrid .week-time-col{width:88px}
 #weekGrid .week-wednesday-col{width:110px}
-#weekGrid .week-course-line{display:flex;align-items:center;justify-content:center;gap:6px;padding:2px 3px}
+#weekGrid .week-course-line{display:flex;align-items:center;justify-content:center;gap:6px;padding:1px 3px}
 #weekGrid .week-course-label{min-width:0;overflow-wrap:anywhere}
 #app #weekGrid .seat-course{display:inline-flex;flex:none;margin:0;padding:3px 6px;font-size:11px;line-height:1.3;font-weight:650;white-space:nowrap;background:#fff;color:#165569;border:1px solid #b1c9ce;border-radius:5px;cursor:pointer}
 #app #weekGrid .seat-course:hover{background:#def6ef;color:#075e54}

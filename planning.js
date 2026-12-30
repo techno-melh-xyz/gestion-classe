@@ -46,7 +46,10 @@ function render(w){
   cell(head,'th','Horaires');
   for(const d of days){
     const ms=first+d*day;
-    cell(head,'th',date(ms,{weekday:'long',day:'numeric',month:'short'}),ms===today()?'current':'');
+    const fullDate=date(ms,{weekday:'long',day:'numeric',month:'short'});
+    const heading=cell(head,'th',d===2?'Merc '+date(ms,{day:'numeric',month:'short'}):fullDate,
+      [ms===today()?'current':'',d===2?'week-wednesday-heading':''].filter(Boolean).join(' '));
+    if(d===2)heading.setAttribute('aria-label',fullDate);
   }
   const body=table.createTBody();
   const slots=[...new Set([...hours,...rows.map(e=>e.time)])].sort();
