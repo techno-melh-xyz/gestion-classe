@@ -36,7 +36,9 @@ function render(w){
   table.replaceChildren();
   const {rows:displayed,actual}=weekData(week);
   const extras=planner.weekExtras(week,displayed);
-  const rows=[...displayed,...extras.manual];
+  // Dernière fin de cours à 16h40 : aucun créneau ne débute à partir de cette heure.
+  const endOfDay='16:40';
+  const rows=[...displayed,...extras.manual].filter(e=>e.time<endOfDay);
   const days=[0,1,2,3,4,5,6].filter(d=>(d>=1 && d<=4) || rows.some(e=>e.day===first+d*day));
   const columns=document.createElement('colgroup');
   cell(columns,'col','','week-time-col');
@@ -52,7 +54,7 @@ function render(w){
     if(d===2)heading.setAttribute('aria-label',fullDate);
   }
   const body=table.createTBody();
-  const slots=[...new Set([...hours,...rows.map(e=>e.time)])].sort();
+  const slots=[...new Set([...hours,...rows.map(e=>e.time)])].filter(time=>time<endOfDay).sort();
   for(const time of slots){
     const row=body.insertRow();
     cell(row,'th',time.replace(':','h'));
