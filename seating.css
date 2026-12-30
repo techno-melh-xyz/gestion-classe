@@ -30,6 +30,8 @@
 #app #seatViewClose{background:#263f50;color:#fff;border-color:#263f50;font-weight:750;padding:7px 17px}
 #app #seatViewClose:hover:not(:disabled){background:#172d39;color:#fff}
 #app #seatViewClose:focus-visible{outline:2px solid #287d90;outline-offset:3px}
+#app #seatDialog .seat-view-random{background:#e8ebee;color:#394651;border-color:#c8cfd5;font-size:12px;padding:5px 8px;line-height:1.2}
+#app #seatDialog .seat-view-random:hover:not(:disabled){background:#d6dce1;color:#263944}
 #seatViewStatus{margin:3px 0 7px;font-size:13px;line-height:1.25}
 .tech-room{aspect-ratio:1.55;max-width:1200px}
 #seatDialog .tech-wrap{padding:3px;max-height:none;overflow:visible}

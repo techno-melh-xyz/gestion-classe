@@ -204,3 +204,15 @@ test('Rendu des zones : seuls les élèves sans affectation correspondante sont 
     assert.ok(edit.children.some(e=>e.className==='tech-pc-zone'));
   }finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev;}
 });
+
+import {compactBackY} from '../seating.js';
+test('PC7 et CNC rapprochés de PC5, sans recouvrir la rangée du fond',()=>{
+  assert.ok(compactBackY>=10 && compactBackY<15 && compactBackY+7<27);
+  for(const key of ['3-4','3-4 · Gr 1']){
+    const g=originalGeometry(key,new Map([['Léa.A',{w:220,h:320}]]),1900);
+    assert.ok(g.pcs[4][1]-g.pcs[6][1]===12);
+    assert.equal(g.cnc[1],g.pcs[6][1]);
+    assert.ok(g.pcs[6][1]+g.pch<g.rows[2]);
+    assert.ok(g.cnc[1]+g.cnc[3]<g.rows[2]);
+  }
+});

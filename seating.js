@@ -67,6 +67,7 @@ export const randomPCs=(plan,target,random=Math.random)=>half(target)?randomArea
 export const unplacedIn=(plan,area)=>plan.names.filter(n=>!Object.values(plan[area]).includes(n));
 export const compactFrontZone=[2,76,14,21];
 export const compactPCZone=[54,2,28,23];
+export const compactBackY=12; // PC7 et CNC proches de l'alignement de PC5 (15 %).
 export function originalGeometry(target,metrics,availableWidth=0){
   const w=Math.max(156,...[...metrics.values()].map(m=>m.w)),h=Math.max(180,...[...metrics.values()].map(m=>m.h));
   const pcw=half(target)?w+16:108,pch=half(target)?h+36:37,baseTw=2*w+18,th=h+40;
@@ -76,11 +77,11 @@ export function originalGeometry(target,metrics,availableWidth=0){
   const top=pch+30,gap=2*pch+16;
   const rear=top+gap,mid=rear+th+gap,front=mid+th+gap,bottom=front+th+44;
   const totalW=rx+pcw+12,totalH=bottom+Math.max(pch+10,62)+12;
-  const cncWidth=Math.min(tw,220),pcZoneX=x2+cncWidth+16;
+  const cncWidth=Math.min(tw,220),pcZoneX=x2+cncWidth+16,backY=top-12;
   return {w:totalW,h:totalH,cols:[x1,x2,x3,x4],rows:[front,mid,rear],tw,th,pcw,pch,
     pcs:[[12,mid+th+8],[12,mid+th+8+pch],[12,rear+th+8],[12,rear+th+8+pch],[12,top],[12,top+pch],
-    [x1,10],[rx,top],[rx,top+pch],[rx,rear+th+8],[rx,rear+th+8+pch],[rx,mid+th+8],[rx,mid+th+8+pch],[rx,bottom]],
-    frontZone:[12,front-4,x1-24,bottom+60-(front-4)],pcZone:[pcZoneX,10,rx-pcZoneX-12,rear-20],teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,10,cncWidth,42]};
+    [x1,backY],[rx,top],[rx,top+pch],[rx,rear+th+8],[rx,rear+th+8+pch],[rx,mid+th+8],[rx,mid+th+8+pch],[rx,bottom]],
+    frontZone:[12,front-4,x1-24,bottom+60-(front-4)],pcZone:[pcZoneX,10,rx-pcZoneX-12,rear-20],teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,backY,cncWidth,42]};
 }
 function px(e,x,y,w,h){Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});return e;}
 const $=id=>document.getElementById(id);
@@ -137,14 +138,14 @@ export function room(target,plan,editable,onChange,portraits=new Map(),visible=n
       desk.append(slots);floor.append(desk);
     }
   }
-  const pcPositions=[[2,61],[2,68],[2,38],[2,45],[2,15],[2,22],[17,2],[84,15],[84,22],[84,38],[84,45],[84,61],[84,68],[84,85]];
+  const pcPositions=[[2,61],[2,68],[2,38],[2,45],[2,15],[2,22],[17,editable?2:compactBackY],[84,15],[84,22],[84,38],[84,45],[84,61],[84,68],[84,85]];
   pcPositions.forEach(([x,y],i)=>{
     const label='PC'+(i+1),pcClass='tech-pc'+(!half(target)?' inactive':'');
     const pc=geometry?px(el('div',pcClass),...geometry.pcs[i],geometry.pcw,geometry.pch):position(el('div',pcClass),x,y,14,i===13?13:7);
     pc.append(el('div','tech-label',label));
     if(half(target))pc.append(seat('pcs',label));floor.append(pc);
   });
-  floor.append(geometry?px(el('div','tech-machine','CNC'),...geometry.cnc):position(el('div','tech-machine','CNC'),34,2,18,6));
+  floor.append(geometry?px(el('div','tech-machine','CNC'),...geometry.cnc):position(el('div','tech-machine','CNC'),34,editable?2:compactBackY,18,6));
   function addZone(area){
     const isPC=area==='pcs';
     const zone=geometry?px(el('div',isPC?'tech-pc-zone':'tech-front-zone'),...(isPC?geometry.pcZone:geometry.frontZone))
@@ -384,6 +385,14 @@ export function setupSeating({request,canUse}){
     if(!canDrop(area))return;
     const name=liveDrag.name;liveDrag=null;changedView(releaseLiveSeat(viewPlan,area,name));
   }
+  function randomView(area){
+    if(!viewLoaded||viewSaving||!viewPlan.names.length||(area==='pcs'&&!half(viewKey)))return;
+    if(Object.keys(viewPlan[area]).length&&!confirm('Remplacer les affectations actuelles '+(area==='pcs'?'aux ordinateurs':'aux tables')+' par une répartition aléatoire ?'))return;
+    liveDrag=null;
+    changedView(area==='pcs'?randomPCs(viewPlan,viewKey):randomTables(viewPlan,viewKey));
+  }
+  $('seatViewRandomTables').onclick=()=>randomView('tables');
+  $('seatViewRandomPC').onclick=()=>randomView('pcs');
   $('seatViewSave').onclick=async()=>{
     if(!viewLoaded||!viewDirty||viewSaving)return;
     const id=viewGeneration,submitted=structuredClone(viewPlan);
@@ -410,6 +419,9 @@ export function setupSeating({request,canUse}){
     $('seatPortraitAll').disabled=!assignedNames().size||!!viewTransfer;
     $('seatPortraitHide').disabled=!visible.size;
     $('seatPortraitCompact').disabled=!original;
+    $('seatViewRandomTables').disabled=!viewLoaded||viewSaving||!viewPlan.names.length;
+    $('seatViewRandomPC').hidden=!half(viewKey);
+    $('seatViewRandomPC').disabled=!viewLoaded||viewSaving||!viewPlan.names.length||!half(viewKey);
     $('seatViewSave').disabled=!viewLoaded||!viewDirty||viewSaving;
     $('seatViewClose').disabled=viewSaving;
   }
