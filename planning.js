@@ -34,12 +34,16 @@ function render(w){
   strip.scrollLeft=selected.offsetLeft-strip.offsetLeft-strip.clientWidth/2+selected.offsetWidth/2;
   const table=$('weekGrid');
   table.replaceChildren();
-  const head=table.createTHead().insertRow();
-  cell(head,'th','Horaires');
   const {rows:displayed,actual}=weekData(week);
   const extras=planner.weekExtras(week,displayed);
   const rows=[...displayed,...extras.manual];
   const days=[0,1,2,3,4,5,6].filter(d=>(d>=1 && d<=4) || rows.some(e=>e.day===first+d*day));
+  const columns=document.createElement('colgroup');
+  cell(columns,'col','','week-time-col');
+  for(const d of days)cell(columns,'col','',d===2?'week-wednesday-col':'');
+  table.append(columns);
+  const head=table.createTHead().insertRow();
+  cell(head,'th','Horaires');
   for(const d of days){
     const ms=first+d*day;
     cell(head,'th',date(ms,{weekday:'long',day:'numeric',month:'short'}),ms===today()?'current':'');
@@ -56,13 +60,14 @@ function render(w){
         continue;
       }
       const css=matches.every(r=>r.label==='À confirmer')?'':matches.some(r=>r.alert || r.manual)?'alert':'course';
-      const td=cell(row,'td','',css);
+      const td=cell(row,'td','',css+(d===2?' week-wednesday-cell':''));
       if(!actual)cell(td,'small','TECHNOLOGIE');
       for(const r of matches){
-        cell(td,'div',r.label);
-        extras.course(td,r);
+        const line=cell(td,'div','','week-course-line');
+        cell(line,'span',r.label,'week-course-label');
         const target=seatTarget(r.label,r.target);
-        if(target){const b=cell(td,'button','Plan de classe','seat-course');b.type='button';b.onclick=()=>planner.showSeating(target);}
+        if(target){const b=cell(line,'button','Plan de classe','seat-course');b.type='button';b.onclick=()=>planner.showSeating(target);}
+        extras.course(td,r);
       }
     }
   }
