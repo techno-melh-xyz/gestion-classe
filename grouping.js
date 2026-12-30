@@ -1,4 +1,4 @@
-import {seatClasses,namesFrom} from './seating.js?v=10';
+import {seatClasses,namesFrom} from './seating.js?v=11';
 import {openRoster} from './roster-bridge.js?v=1';
 
 const $=id=>document.getElementById(id);

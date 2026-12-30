@@ -67,6 +67,7 @@ export const randomPCs=(plan,target,random=Math.random)=>half(target)?randomArea
 export const unplacedIn=(plan,area)=>plan.names.filter(n=>!Object.values(plan[area]).includes(n));
 export const compactFrontZone=[2,76,14,21];
 export const compactPCZone=[54,2,28,23];
+export const editorPCZone=[54,2,28,12]; // Sous la limite haute de PC8 (15 %).
 export const compactBackY=12; // PC7 et CNC proches de l'alignement de PC5 (15 %).
 export function originalGeometry(target,metrics,availableWidth=0){
   const w=Math.max(156,...[...metrics.values()].map(m=>m.w)),h=Math.max(180,...[...metrics.values()].map(m=>m.h));
@@ -149,7 +150,7 @@ export function room(target,plan,editable,onChange,portraits=new Map(),visible=n
   function addZone(area){
     const isPC=area==='pcs';
     const zone=geometry?px(el('div',isPC?'tech-pc-zone':'tech-front-zone'),...(isPC?geometry.pcZone:geometry.frontZone))
-      :position(el('div',isPC?'tech-pc-zone':'tech-front-zone'),...(isPC?compactPCZone:compactFrontZone));
+      :position(el('div',isPC?'tech-pc-zone':'tech-front-zone'),...(isPC?(editable?editorPCZone:compactPCZone):compactFrontZone));
     const labelText=isPC?'ordinateurs':'tables';
     zone.setAttribute('aria-label','Élèves à placer aux '+labelText);
     zone.title='Déposez ici les étiquettes pour libérer des places aux '+labelText;

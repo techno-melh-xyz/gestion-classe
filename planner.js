@@ -1,6 +1,6 @@
 import {setupMenuSettings} from './student-menu.js?v=2';
-import {setupSeating} from './seating.js?v=10';
-import {setupGrouping} from './grouping.js?v=3';
+import {setupSeating} from './seating.js?v=11';
+import {setupGrouping} from './grouping.js?v=4';
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
   cycle,dateError,lessonError} from './school.js?v=1';
 import {setupDocuments,localFiles,upload} from './documents.js?v=2';
@@ -205,14 +205,23 @@ export function setupPlanner({weekData,goWeek,refresh}){
   window.addEventListener('online',retry);
 
   let page='schedule', editing=null, gantt=true, pending=null;
+  function seatMenu(open){
+    $('seatMenuToggle').setAttribute('aria-expanded',String(open));
+    $('seatSubmenu').hidden=!open;
+  }
   function menu(open){
     $('settings').setAttribute('aria-expanded',open);
     $('submenu').hidden=!open;
+    if(!open)seatMenu(false);
   }
   $('settings').onclick=()=>menu($('submenu').hidden);
+  $('seatMenuToggle').onclick=()=>seatMenu($('seatSubmenu').hidden);
   document.addEventListener('click',e=>{if(!e.target.closest('.dropdown'))menu(false);});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape' && !$('submenu').hidden){menu(false);$('settings').focus();}
+    if(e.key==='Escape' && !$('submenu').hidden){
+      if(!$('seatSubmenu').hidden){seatMenu(false);$('seatMenuToggle').focus();}
+      else{menu(false);$('settings').focus();}
+    }
   });
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   function show(id,w){
