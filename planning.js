@@ -1,6 +1,7 @@
+import {seatTarget} from './seating.js?v=1';
 import {fetchCalendar} from './moodle-login.js?v=7';
 import {day,monday,weekOf,date,paris,today,holidays,kind,cycle,hours,timetable} from './school.js?v=1';
-import {setupPlanner,rules} from './planner.js?v=2';
+import {setupPlanner,rules} from './planner.js?v=3';
 const $ = id => document.getElementById(id);
 const current=()=>weekOf(today());
 // Les semaines scolaires déterminent les cours. Le jeudi fixe l’année ISO.
@@ -60,6 +61,8 @@ function render(w){
       for(const r of matches){
         cell(td,'div',r.label);
         extras.course(td,r);
+        const target=seatTarget(r.label,r.target);
+        if(target){const b=cell(td,'button','Plan de classe','seat-course');b.type='button';b.onclick=()=>planner.showSeating(target);}
       }
     }
   }
@@ -162,3 +165,4 @@ new MutationObserver(()=>{
   }
 }).observe($('app'),{attributes:true,attributeFilter:['hidden']});
 if(!$('app').hidden){$('session').append($('logout'));connected=true;planner.open();syncMoodle();}
+
