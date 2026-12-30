@@ -1,3 +1,4 @@
+import {openRoster,jpegUrl} from './roster-bridge.js?v=1';
 export const seatClasses=['3-4','3-5','3-6','4-2','4-3','4-4','4-5'];
 export const seatTargets=seatClasses.flatMap(c=>[c,c+' · Gr 1',c+' · Gr 2']);
 export function seatTarget(label,known=''){
@@ -16,6 +17,7 @@ export const halfSeatSide=col=>col%2===0?'left':'right';
 export const tableIds=target=>Array.from({length:12},(_,i)=>half(target)?['T'+(i+1)+'A']:['T'+(i+1)+'A','T'+(i+1)+'B']).flat();
 export const pcIds=target=>half(target)?Array.from({length:14},(_,i)=>'PC'+(i+1)):[];
 export const emptyPlan=()=>({names:[],tables:{},pcs:{}});
+export const firstName=label=>label.split('.')[0];
 const validName=/^[\p{L}\p{M}][\p{L}\p{M} ’'\-]{0,44}\.[\p{L}]{1,3}\.?$/u;
 export function namesFrom(text){
   const names=text.split(/\r?\n/).map(x=>x.trim().normalize('NFC')).filter(Boolean);
@@ -32,7 +34,7 @@ export function assign(plan,area,place,name){
 const $=id=>document.getElementById(id);
 function el(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;}
 function position(e,x,y,w,h){Object.assign(e.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});return e;}
-function room(target,plan,editable,onChange){
+function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set()){
   const floor=el('div','tech-room');
   function seat(area,id){
     const value=plan[area][id]||'';
@@ -45,7 +47,17 @@ function room(target,plan,editable,onChange){
       select.onchange=()=>onChange(area,id,select.value);
       wrap.append(select);
     }else{
-      wrap.append(el('span','tech-avatar',value?value.slice(0,1):'·'),el('span','tech-name',value||'Libre'));
+      if(value){
+        const name=el('button','tech-name tech-student',firstName(value));name.type='button';
+        name.title=visible.has(value)?'Masquer le portrait':'Afficher le portrait';
+        name.setAttribute('aria-pressed',String(visible.has(value)));
+        name.onclick=()=>onChange?.(value);
+        if(visible.has(value)&&portraits.has(value)){
+          const image=el('img','tech-portrait');image.src=portraits.get(value);image.alt='Portrait illustré';
+          wrap.append(image);
+        }
+        wrap.append(name);
+      }else wrap.append(el('span','tech-name','Libre'));
     }
     return wrap;
   }
@@ -70,7 +82,7 @@ function room(target,plan,editable,onChange){
   return floor;
 }
 export function setupSeating({request,canUse}){
-  let target=seatTargets[0],draft=null,rev=0,generation=0,dirty=false,saving=false;
+  let target=seatTargets[0],draft=null,rev=0,generation=0,dirty=false,saving=false,editTransfer=null;
   const selector=$('seatTarget');
   for(const key of seatTargets)selector.add(new Option(key.includes('Gr')?key:key+' · Classe entière',key));
   function status(msg){$('seatStatus').textContent=msg;}
@@ -81,6 +93,7 @@ export function setupSeating({request,canUse}){
     $('seatApplyNames').disabled=!draft;
     $('seatNames').disabled=!draft;
     $('seatImport').disabled=!draft;
+    $('seatImportOVH').disabled=!draft||!!editTransfer;
     if(!draft)return;
     $('seatRoom').append(room(target,draft,true,(area,id,name)=>{
       if($('seatNames').value!==draft.names.join('\n')){const pendingNames=$('seatNames').value;renderEdit();$('seatNames').value=pendingNames;status('Appliquez d’abord la liste modifiée.');return;}
@@ -91,7 +104,7 @@ export function setupSeating({request,canUse}){
     $('seatCount').textContent=draft.names.length+' élève(s) · '+Object.keys(draft.tables).length+'/'+tableIds(target).length+' places aux tables'+(half(target)?' · '+Object.keys(draft.pcs).length+'/14 postes PC':'');
   }
   async function loadEdit(key){
-    const id=++generation;saving=false;target=key;selector.value=key;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';
+    const id=++generation;editTransfer?.cancel();editTransfer=null;saving=false;target=key;selector.value=key;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';
     if(!canUse()){status('Connectez-vous avec la synchronisation Moodle activée pour gérer les affectations.');return;}
     status('Chargement depuis Moodle…');
     try{const data=await request({op:'seatload',target:key});
@@ -113,6 +126,20 @@ export function setupSeating({request,canUse}){
   const unsaved=()=>dirty||!!draft&&$('seatNames').value!==draft.names.join('\n');
   selector.onchange=()=>{if(unsaved()&&!confirm('Abandonner les modifications non enregistrées ?')){selector.value=target;return;}loadEdit(selector.value);};
   $('seatApplyNames').onclick=applyNames;
+  $('seatImportOVH').onclick=async()=>{
+    if(!draft||editTransfer)return;
+    const id=generation;
+    try{
+      const transfer=openRoster(target,'names');editTransfer=transfer;$('seatImportOVH').disabled=true;
+      status('Autorisez le transfert de la liste dans la fenêtre OVH.');
+      const data=await transfer.promise;
+      if(id!==generation||!draft)return;
+      const names=namesFrom(data.students.map(s=>s.name).join('\n'));
+      $('seatNames').value=names.join('\n');
+      if(applyNames())status(names.length+' élèves importés depuis OVH. Affectez les places et enregistrez sur Moodle.');
+    }catch(e){if(id===generation)status(e.message);}
+    finally{if(id===generation){editTransfer=null;$('seatImportOVH').disabled=!draft;}}
+  };
   $('seatImport').onclick=()=>$('seatFile').click();
   $('seatFile').onchange=async()=>{
     const file=$('seatFile').files[0],id=generation;$('seatFile').value='';
@@ -138,22 +165,74 @@ export function setupSeating({request,canUse}){
     finally{if(id===generation){saving=false;$('seatSave').disabled=false;}}
   };
   $('seatReload').onclick=()=>{if(!unsaved()||confirm('Abandonner les modifications non enregistrées ?'))loadEdit(target);};
-  let viewGeneration=0;
+  let viewGeneration=0,viewKey='',viewPlan=emptyPlan(),viewTransfer=null,baseStatus='',portraitsLoaded=false;
+  const portraits=new Map(),visible=new Set();
+  function clearPortraits(){
+    viewTransfer?.cancel();viewTransfer=null;
+    for(const url of portraits.values())URL.revokeObjectURL(url);
+    portraits.clear();visible.clear();portraitsLoaded=false;
+  }
+  function assignedNames(){return new Set([...Object.values(viewPlan.tables),...Object.values(viewPlan.pcs)]);}
+  function renderView(){
+    $('seatViewRoom').replaceChildren(room(viewKey,viewPlan,false,togglePortrait,portraits,visible));
+    $('seatPortraitAll').disabled=!assignedNames().size||!!viewTransfer;
+    $('seatPortraitHide').disabled=!visible.size;
+  }
+  async function getPortraits(){
+    if(portraitsLoaded)return true;
+    if(viewTransfer)return false;
+    const id=viewGeneration;
+    try{
+      const transfer=openRoster(viewKey,'portraits');viewTransfer=transfer;
+      $('seatViewStatus').textContent='Autorisez la consultation dans la fenêtre OVH.';
+      $('seatPortraitAll').disabled=true;
+      const data=await transfer.promise;
+      if(id!==viewGeneration||!$('seatDialog').open)return false;
+      const assigned=assignedNames();
+      for(const s of data.students){
+        const name=s.name.trim().normalize('NFC');
+        if(!assigned.has(name)||portraits.has(name))continue;
+        try{portraits.set(name,jpegUrl(s.portrait));}catch{/* Un portrait invalide est ignoré. */}
+      }
+      portraitsLoaded=true;
+      $('seatViewStatus').textContent=baseStatus+' · '+portraits.size+' portrait(s) disponible(s).';
+      return true;
+    }catch(e){if(id===viewGeneration)$('seatViewStatus').textContent=e.message;return false;}
+    finally{if(id===viewGeneration){viewTransfer=null;renderView();}}
+  }
+  async function togglePortrait(name){
+    if(visible.has(name)){visible.delete(name);renderView();return;}
+    const id=viewGeneration;
+    if(!await getPortraits()||id!==viewGeneration)return;
+    if(!portraits.has(name)){$('seatViewStatus').textContent='Portrait indisponible : vérifiez le libellé et le groupe sur OVH.';return;}
+    visible.add(name);renderView();
+  }
+  $('seatPortraitAll').onclick=async()=>{
+    const id=viewGeneration;
+    if(!await getPortraits()||id!==viewGeneration)return;
+    for(const name of assignedNames())if(portraits.has(name))visible.add(name);
+    renderView();
+  };
+  $('seatPortraitHide').onclick=()=>{visible.clear();renderView();};
   async function view(key){
-    const id=++viewGeneration;
+    const id=++viewGeneration;clearPortraits();viewKey=key;viewPlan=emptyPlan();
     $('seatViewTitle').textContent='Techno1 — '+key+(half(key)?'':' · Classe entière');
-    $('seatViewRoom').replaceChildren(room(key,emptyPlan(),false));
-    $('seatViewStatus').textContent=canUse()?'Chargement depuis Moodle…':'Plan vierge · synchronisation Moodle nécessaire.';
+    baseStatus=canUse()?'Chargement depuis Moodle…':'Plan vierge · synchronisation Moodle nécessaire.';
+    $('seatViewStatus').textContent=baseStatus;renderView();
     $('seatDialog').showModal();
     if(!canUse())return;
     try{const data=await request({op:'seatload',target:key});
       if(id!==viewGeneration||!$('seatDialog').open)return;
       if(!data.seating)throw Error('Mise à jour du plugin Moodle nécessaire.');
-      $('seatViewRoom').replaceChildren(room(key,data.seating,false));
-      $('seatViewStatus').textContent=data.seating.names.length?Object.keys(data.seating.tables).length+' aux tables'+(half(key)?' · '+Object.keys(data.seating.pcs).length+' aux ordinateurs':''):'Aucun élève affecté. Paramètres → Plans de classe.';
+      viewPlan=data.seating;renderView();
+      baseStatus=viewPlan.names.length?Object.keys(viewPlan.tables).length+' aux tables'+(half(key)?' · '+Object.keys(viewPlan.pcs).length+' aux ordinateurs':'')+' · Cliquez sur un prénom pour afficher son portrait.':'Aucun élève affecté. Paramètres → Plans de classe.';
+      $('seatViewStatus').textContent=baseStatus;
     }catch(e){if(id===viewGeneration&&$('seatDialog').open)$('seatViewStatus').textContent=e.message;}
   }
-  $('seatDialog').addEventListener('close',()=>{viewGeneration++;$('seatViewRoom').replaceChildren();$('seatViewStatus').textContent='';});
-  return {show:()=>loadEdit(target),view,canLeave:()=>!unsaved()||confirm('Abandonner les modifications non enregistrées ?'),
-    close(){generation++;viewGeneration++;saving=false;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';status('');$('seatDialog').close();$('seatViewRoom').replaceChildren();}};
+  $('seatDialog').addEventListener('close',()=>{viewGeneration++;clearPortraits();viewPlan=emptyPlan();$('seatViewRoom').replaceChildren();$('seatViewStatus').textContent='';});
+  return {show:()=>loadEdit(target),view,canLeave:()=>{
+      if(unsaved()&&!confirm('Abandonner les modifications non enregistrées ?'))return false;
+      generation++;editTransfer?.cancel();editTransfer=null;return true;
+    },
+    close(){generation++;viewGeneration++;editTransfer?.cancel();editTransfer=null;clearPortraits();viewPlan=emptyPlan();saving=false;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';status('');$('seatDialog').close();$('seatViewRoom').replaceChildren();}};
 }

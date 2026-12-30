@@ -10,3 +10,20 @@
 .tech-slots.half-left,.tech-slots.half-right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
 .tech-slots.half-left>.tech-seat{grid-column:1}
 .tech-slots.half-right>.tech-seat{grid-column:2}
+
+/* Le plan Techno1 a sa propre règle : les autres dialogues restent inchangés. */
+#app #seatDialog{width:min(97vw,1500px);max-width:97vw;max-height:96dvh;padding:14px;box-sizing:border-box}
+#app #seatDialog .tools{margin:0 0 5px;flex-wrap:wrap}
+#app #seatDialog .tools h2{margin:0;font-size:19px}
+.seat-view-actions{display:flex;gap:8px;align-items:center;margin-left:auto}
+#seatViewStatus{margin:3px 0 7px;font-size:13px;line-height:1.25}
+.tech-room{aspect-ratio:1.55;max-width:1200px}
+#seatDialog .tech-wrap{padding:3px;max-height:none;overflow:visible}
+#seatDialog .tech-room{width:min(100%,calc(155dvh - 220px));min-width:0;max-width:none;aspect-ratio:1.55}
+#app .tech-student{border:0;background:transparent;color:inherit;padding:1px 2px;font-size:clamp(10px,1vw,15px);line-height:1.05;font-weight:650;overflow-wrap:anywhere;white-space:normal;min-width:0;max-width:100%;border-radius:3px}
+#app .tech-student:hover,#app .tech-student[aria-pressed=true]{background:#e2f2eb}
+.tech-seat:has(.tech-portrait){flex-direction:row;gap:2px}
+.tech-portrait{height:100%;max-height:43px;max-width:49%;object-fit:contain;min-width:0;border-radius:4px}
+.tech-pc .tech-label,.tech-table .tech-label{font-size:clamp(9px,.8vw,12px)}
+.tech-pc .tech-seat{flex:1;min-height:0}
+@media(max-width:600px){#app #seatDialog{padding:7px;max-height:98dvh;overflow:auto}#seatDialog .tech-room{min-width:530px;width:100%;max-width:none}#seatDialog .tech-wrap{overflow:auto}.seat-view-actions{margin-left:0}}

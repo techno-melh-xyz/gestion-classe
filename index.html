@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src blob:; connect-src https://enseignement.techno-melh.xyz; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src blob:; img-src blob:; connect-src https://enseignement.techno-melh.xyz; base-uri 'none'; form-action 'none'">
 <title>Gestion de classe — MELH des Loges</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f0f3f8;color:#18253d;font:16px/1.6 system-ui,sans-serif;padding:24px}main{width:min(100%,620px);background:white;border:1px solid #dce3ed;border-radius:20px;box-shadow:0 12px 40px #192e4810;overflow:hidden}header{background:#193453;color:white;padding:25px 32px}header p{margin:0;color:#dce7f5;font-size:.85rem;letter-spacing:.045em}h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;margin:8px 0 0}.content{padding:32px}h2{font-size:1.25rem;margin:0 0 12px}p{margin:0 0 18px}button{font:inherit;font-weight:650;border:1px solid transparent;border-radius:10px;padding:12px 19px;cursor:pointer;background:#24568d;color:white}button:disabled{opacity:.55;cursor:wait}button.secondary{color:#193453;background:white;border-color:#bac8d9}button:focus-visible,a:focus-visible{outline:3px solid #e8ad41;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:12px}#status{background:#edf2f8;padding:14px 16px;border-radius:10px;overflow-wrap:anywhere}#status[data-kind="success"]{background:#e8f4eb;color:#184d2b}#status[data-kind="error"]{background:#fff0ed;color:#8f2f25}footer{border-top:1px solid #e1e7ef;padding:18px 32px;font-size:.85rem;color:#516078}a{color:#24568d}[hidden]{display:none!important}
@@ -54,7 +54,7 @@ details p{margin:10px 0}
 @media(max-width:700px){nav{gap:8px}nav strong{width:100%}.line h2,#range{width:100%}#app button{padding:6px 8px;font-size:13px}}
 </style>
 <link rel="stylesheet" href="./planner.css?v=3">
-<link rel="stylesheet" href="./seating.css?v=2">
+<link rel="stylesheet" href="./seating.css?v=3">
 </head>
 <body>
 <main>
@@ -152,13 +152,13 @@ details p{margin:10px 0}
   <div class="pageTitle"><div><h2>Plans de classe · Techno1</h2></div><label>Classe ou groupe <select id="seatTarget"></select></label></div>
   <div class="seat-layout">
     <div class="card seat-side"><h3>Élèves</h3><label for="seatNames">Prénom.Initiale (un par ligne)</label><textarea id="seatNames" placeholder="Prénom.D"></textarea>
-    <div class="end"><button id="seatApplyNames">Appliquer la liste</button><button id="seatImport">Importer JSON</button></div><input id="seatFile" type="file" accept=".json,application/json" hidden>
-    <p class="muted">L’import ne conserve que les libellés. Les portraits ne sont pas importés ici.</p><p id="seatCount"></p>
+    <div class="end"><button id="seatApplyNames">Appliquer la liste</button><button id="seatImportOVH" class="primary">Importer depuis OVH</button><button id="seatImport">Importer JSON</button></div><input id="seatFile" type="file" accept=".json,application/json" hidden>
+    <p class="muted">Importez la liste enregistrée sur OVH, puis affectez les élèves aux places. Seuls les libellés sont enregistrés avec les affectations Moodle.</p><p id="seatCount"></p>
     <div class="end"><button id="seatReload">Recharger</button><button id="seatSave" class="primary">Enregistrer sur Moodle</button></div><p id="seatStatus" role="status"></p></div>
     <div class="tech-wrap" id="seatRoom"></div>
   </div>
 </section>
-<dialog id="seatDialog" class="seat-dialog" aria-labelledby="seatViewTitle"><div class="tools"><h2 id="seatViewTitle"></h2><button data-close>Fermer</button></div><p id="seatViewStatus" role="status"></p><div id="seatViewRoom" class="tech-wrap"></div></dialog>
+<dialog id="seatDialog" class="seat-dialog" aria-labelledby="seatViewTitle"><div class="tools"><h2 id="seatViewTitle"></h2><div class="seat-view-actions"><button id="seatPortraitAll" disabled>Afficher tous les portraits</button><button id="seatPortraitHide" disabled>Masquer les portraits</button><button data-close>Fermer</button></div></div><p id="seatViewStatus" role="status"></p><div id="seatViewRoom" class="tech-wrap"></div></dialog>
 <dialog id="lesson" aria-labelledby="editTitle">
   <form id="editForm">
     <div class="tools"><h2 id="editTitle">Nouvelle séance</h2><button type="button" data-close aria-label="Fermer">✕</button></div>
@@ -186,6 +186,7 @@ details p{margin:10px 0}
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=7"></script>
-<script type="module" src="./planning.js?v=11"></script>
+<script type="module" src="./planning.js?v=12"></script>
 </body></html>
+
 

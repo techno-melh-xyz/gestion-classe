@@ -35,3 +35,20 @@ test('Import des seuls libellés, contrôle des doublons et formes',()=>{
 test('Places de demi-classe de gauche à droite, sur les trois rangées',()=>{
   assert.deepEqual([0,1,2,3].map(halfSeatSide),['left','right','left','right']);
 });
+
+import {firstName} from '../seating.js';
+import {ovhTarget,validBridgeMessage,jpegUrl} from '../roster-bridge.js';
+test('Affichage du prénom seul, sans initiale',()=>{
+  assert.equal(firstName('Anne-Marie.D'),'Anne-Marie');
+  assert.equal(firstName('Élève.A.'),'Élève');
+});
+test('Réponse OVH liée au groupe, au mode et au nonce',()=>{
+  const data={type:'trombi:roster',nonce:'abc123',mode:'names',target:'4-3-g1',source:'4-3',students:[{name:'Élève.A'}]};
+  assert.equal(ovhTarget('4-3 · Gr 1'),'4-3-g1');
+  assert.equal(validBridgeMessage(data,'abc123','names','4-3 · Gr 1'),true);
+  assert.equal(validBridgeMessage(data,'different','names','4-3 · Gr 1'),false);
+  assert.equal(validBridgeMessage({...data,source:'4-4'},'abc123','names','4-3 · Gr 1'),false);
+  assert.equal(validBridgeMessage(data,'abc123','portraits','4-3 · Gr 1'),false);
+  assert.equal(validBridgeMessage({...data,students:Array(41).fill({name:'Élève.A'})},'abc123','names','4-3 · Gr 1'),false);
+  assert.throws(()=>jpegUrl('invalid'));
+});

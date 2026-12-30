@@ -1,4 +1,4 @@
-import {setupSeating} from './seating.js?v=2';
+import {setupSeating} from './seating.js?v=3';
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
   cycle,dateError,lessonError} from './school.js?v=1';
 import {setupDocuments,localFiles,upload} from './documents.js?v=2';
@@ -634,4 +634,5 @@ export function setupPlanner({weekData,goWeek,refresh}){
   }
   return {open,close,weekExtras,showSeating:seating.view};
 }
+
 
