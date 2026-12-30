@@ -57,12 +57,16 @@ export function releaseLiveSeat(plan,area,name){
   if(!['tables','pcs'].includes(area)||!Object.values(plan[area]).includes(name))return plan;
   return {...plan,[area]:Object.fromEntries(Object.entries(plan[area]).filter(([,n])=>n!==name))};
 }
-export function randomTables(plan,target,random=Math.random){
+function randomArea(plan,area,ids,random){
   const names=[...plan.names];
   for(let i=names.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}
-  return {...plan,tables:Object.fromEntries(tableIds(target).slice(0,names.length).map((id,i)=>[id,names[i]]))};
+  return {...plan,[area]:Object.fromEntries(ids.slice(0,names.length).map((id,i)=>[id,names[i]]))};
 }
+export const randomTables=(plan,target,random=Math.random)=>randomArea(plan,'tables',tableIds(target),random);
+export const randomPCs=(plan,target,random=Math.random)=>half(target)?randomArea(plan,'pcs',pcIds(target),random):plan;
+export const unplacedIn=(plan,area)=>plan.names.filter(n=>!Object.values(plan[area]).includes(n));
 export const compactFrontZone=[2,76,14,21];
+export const compactPCZone=[54,2,28,23];
 export function originalGeometry(target,metrics,availableWidth=0){
   const w=Math.max(156,...[...metrics.values()].map(m=>m.w)),h=Math.max(180,...[...metrics.values()].map(m=>m.h));
   const pcw=half(target)?w+16:108,pch=half(target)?h+36:37,baseTw=2*w+18,th=h+40;
@@ -72,16 +76,17 @@ export function originalGeometry(target,metrics,availableWidth=0){
   const top=pch+30,gap=2*pch+16;
   const rear=top+gap,mid=rear+th+gap,front=mid+th+gap,bottom=front+th+44;
   const totalW=rx+pcw+12,totalH=bottom+Math.max(pch+10,62)+12;
+  const cncWidth=Math.min(tw,220),pcZoneX=x2+cncWidth+16;
   return {w:totalW,h:totalH,cols:[x1,x2,x3,x4],rows:[front,mid,rear],tw,th,pcw,pch,
     pcs:[[12,mid+th+8],[12,mid+th+8+pch],[12,rear+th+8],[12,rear+th+8+pch],[12,top],[12,top+pch],
     [x1,10],[rx,top],[rx,top+pch],[rx,rear+th+8],[rx,rear+th+8+pch],[rx,mid+th+8],[rx,mid+th+8+pch],[rx,bottom]],
-    frontZone:[12,front-4,x1-24,bottom+60-(front-4)],teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,10,Math.min(tw,220),42]};
+    frontZone:[12,front-4,x1-24,bottom+60-(front-4)],pcZone:[pcZoneX,10,rx-pcZoneX-12,rear-20],teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,10,cncWidth,42]};
 }
 function px(e,x,y,w,h){Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});return e;}
 const $=id=>document.getElementById(id);
 function el(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;}
 function position(e,x,y,w,h){Object.assign(e.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'});return e;}
-function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(),opts={}){
+export function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(),opts={}){
   const geometry=opts.original?originalGeometry(target,opts.metrics,opts.availableWidth):null;
   const floor=el('div','tech-room'+(geometry?' original-room':''));
   if(geometry){floor.style.width=geometry.w+'px';floor.style.height=geometry.h+'px';}
@@ -89,23 +94,16 @@ function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(
   function seat(area,id){
     const value=plan[area][id]||'';
     const wrap=el('div','tech-seat'+(value?' filled':''));
-    if(editable && area==='tables'){
-      const label=el('button','seat-label'+(value&&value===opts.selected?' selected':''),value||'Libre');label.type='button';
+    if(editable){
+      const label=el('button','seat-label'+(value&&value===opts.selected&&area===opts.selectedArea?' selected':''),value||'Libre');label.type='button';
       label.setAttribute('aria-label',id+' : '+(value||'Libre'));
       label.draggable=!!value;
-      label.onclick=()=>opts.pickSeat(id,value);
-      if(value){label.ondragstart=e=>opts.startDrag(e,value);label.ondragend=opts.endDrag;}
-      wrap.ondragover=e=>{if(opts.dragName()){e.preventDefault();e.dataTransfer.dropEffect='move';wrap.classList.add('drop-hover');}};
+      label.onclick=()=>opts.pickSeat(area,id,value);
+      if(value){label.ondragstart=e=>opts.startDrag(e,value,area);label.ondragend=opts.endDrag;}
+      wrap.ondragover=e=>{if(opts.canEditDrop(area)){e.preventDefault();e.dataTransfer.dropEffect='move';wrap.classList.add('drop-hover');}};
       wrap.ondragleave=()=>wrap.classList.remove('drop-hover');
-      wrap.ondrop=e=>{e.preventDefault();wrap.classList.remove('drop-hover');opts.dropSeat(id);};
+      wrap.ondrop=e=>{e.preventDefault();wrap.classList.remove('drop-hover');opts.dropSeat(area,id);};
       wrap.append(label);
-    }else if(editable){
-      const select=el('select');select.setAttribute('aria-label',id);
-      select.add(new Option('Libre',''));
-      for(const name of plan.names)select.add(new Option(name,name));
-      select.value=value;
-      select.onchange=()=>onChange(area,id,select.value);
-      wrap.append(select);
     }else{
       if(value){
         const name=el('button','tech-name tech-student',value);name.type='button';
@@ -147,28 +145,36 @@ function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(
     if(half(target))pc.append(seat('pcs',label));floor.append(pc);
   });
   floor.append(geometry?px(el('div','tech-machine','CNC'),...geometry.cnc):position(el('div','tech-machine','CNC'),34,2,18,6));
-  if(opts.live){
-    const zone=geometry?px(el('div','tech-front-zone'),...geometry.frontZone):position(el('div','tech-front-zone'),...compactFrontZone);
-    zone.setAttribute('aria-label','Zone de placement temporaire');
-    zone.title='Déposez ici les étiquettes pour libérer des places aux tables';
-    const unplaced=plan.names.filter(name=>!Object.values(plan.tables).includes(name));
-    for(const value of unplaced){
-      const label=el('button','tech-front-label',value);label.type='button';label.draggable=true;
-      label.title='Glisser vers une table · cliquer pour le menu';label.onclick=()=>onChange?.(value,label);
-      label.ondragstart=e=>opts.startLiveDrag(e,value,'tables');label.ondragend=opts.endLiveDrag;
+  function addZone(area){
+    const isPC=area==='pcs';
+    const zone=geometry?px(el('div',isPC?'tech-pc-zone':'tech-front-zone'),...(isPC?geometry.pcZone:geometry.frontZone))
+      :position(el('div',isPC?'tech-pc-zone':'tech-front-zone'),...(isPC?compactPCZone:compactFrontZone));
+    const labelText=isPC?'ordinateurs':'tables';
+    zone.setAttribute('aria-label','Élèves à placer aux '+labelText);
+    zone.title='Déposez ici les étiquettes pour libérer des places aux '+labelText;
+    for(const value of unplacedIn(plan,area)){
+      const selected=editable&&value===opts.selected&&area===opts.selectedArea;
+      const label=el('button','tech-front-label'+(selected?' selected':''),value);label.type='button';label.draggable=true;
+      label.title='Glisser vers '+(isPC?'un ordinateur':'une table')+(editable?'':' · cliquer pour le menu');
+      label.onclick=()=>editable?opts.pickLabel(area,value):onChange?.(value,label);
+      label.ondragstart=e=>editable?opts.startDrag(e,value,area):opts.startLiveDrag(e,value,area);
+      label.ondragend=editable?opts.endDrag:opts.endLiveDrag;
       zone.append(label);
     }
-    zone.ondragover=e=>{if(opts.canDrop('tables')){e.preventDefault();e.dataTransfer.dropEffect='move';zone.classList.add('drop-hover');}};
+    const canDrop=()=>editable?opts.canEditDrop(area):opts.canDrop(area);
+    zone.ondragover=e=>{if(canDrop()){e.preventDefault();e.dataTransfer.dropEffect='move';zone.classList.add('drop-hover');}};
     zone.ondragleave=()=>zone.classList.remove('drop-hover');
-    zone.ondrop=e=>{e.preventDefault();zone.classList.remove('drop-hover');opts.dropFront();};
+    zone.ondrop=e=>{e.preventDefault();zone.classList.remove('drop-hover');if(canDrop()){if(editable)opts.dropZone(area);else opts.dropZoneLive(area);}};
     floor.append(zone);
   }
+  if(opts.live)addZone('tables');
+  if(half(target)&&(opts.live||editable))addZone('pcs');
   floor.append(geometry?px(el('div','tech-teacher','Bureau professeur'),...geometry.teacher):position(el('div','tech-teacher','Bureau professeur'),23,92,55,5));
   return floor;
 }
 export function setupSeating({request,canUse}){
   let target=seatTargets[0],draft=null,rev=0,generation=0,dirty=false,saving=false,editTransfer=null;
-  let selected='',dragging='',groupsManaged=false;
+  let selected='',dragging='',selectedArea='tables',draggingArea='tables',groupsManaged=false;
   const selector=$('seatTarget');
   for(const key of seatTargets)selector.add(new Option(key.includes('Gr')?key:key+' · Classe entière',key));
   function status(msg){$('seatStatus').textContent=msg;}
@@ -177,48 +183,64 @@ export function setupSeating({request,canUse}){
     if($('seatNames').value!==draft.names.join('\n')){status('Appliquez d’abord la liste modifiée.');return false;}
     return true;
   }
-  function place(name,id){
-    if(!listApplied()||!name||!draft.names.includes(name)||!tableIds(target).includes(id))return;
-    draft=moveTable(draft,id,name);selected=dragging='';dirty=true;renderEdit();status('Modifications non enregistrées.');
-  }
-  function unplace(name){
+  function place(name,area,id){
     if(!listApplied()||!name)return;
-    const tables=Object.fromEntries(Object.entries(draft.tables).filter(([,n])=>n!==name));
-    draft={...draft,tables};selected=dragging='';dirty=true;renderEdit();status('Modifications non enregistrées.');
+    const next=moveLiveSeat(draft,target,area,id,name);
+    if(next===draft)return;
+    draft=next;selected=dragging='';dirty=true;renderEdit();status('Modifications non enregistrées.');
   }
-  function startDrag(e,name){
+  function unplace(area,name){
+    if(!listApplied()||!name)return;
+    const next=releaseLiveSeat(draft,area,name);
+    if(next===draft)return;
+    draft=next;selected=dragging='';dirty=true;renderEdit();status('Modifications non enregistrées.');
+  }
+  function startDrag(e,name,area='tables'){
     if(!listApplied()){e.preventDefault();return;}
-    dragging=name;selected=name;e.dataTransfer.setData('text/plain','techno-place');e.dataTransfer.effectAllowed='move';
+    dragging=name;selected=name;draggingArea=selectedArea=area;e.dataTransfer.setData('text/plain','techno-place');e.dataTransfer.effectAllowed='move';
   }
   function endDrag(){dragging='';}
-  function pickSeat(id,value){
+  function canEditDrop(area){return !!dragging&&draggingArea===area;}
+  function pickLabel(area,name){
     if(!listApplied())return;
-    if(selected&&selected!==value){place(selected,id);return;}
-    selected=selected===value?'':value;renderEdit();
+    selected=selectedArea===area&&selected===name?'':name;selectedArea=area;renderEdit();
+  }
+  function pickSeat(area,id,value){
+    if(!listApplied())return;
+    if(selected&&selectedArea===area&&selected!==value){place(selected,area,id);return;}
+    pickLabel(area,value);
   }
   function renderPool(){
     const active=!!draft;
     $('seatDragTools').hidden=!active;$('seatPool').replaceChildren();
     $('seatRandom').disabled=!active||!draft.names.length;
-    $('seatUnassign').disabled=!active||!Object.values(draft.tables).includes(selected);
+    $('seatRandomPC').hidden=!half(target);
+    $('seatRandomPC').disabled=!active||!half(target)||!draft.names.length;
+    $('seatUnassign').disabled=!active||!Object.values(draft[selectedArea]).includes(selected);
     if(!active)return;
-    const remaining=draft.names.filter(name=>!Object.values(draft.tables).includes(name));
-    $('seatDragHint').textContent=selected?selected+' → choisissez une place.':remaining.length?remaining.length+' élève(s) à placer':'';
+    const remaining=unplacedIn(draft,'tables');
+    $('seatDragHint').textContent=selected?selected+' → choisissez '+(selectedArea==='pcs'?'un PC.':'une table.'):remaining.length?remaining.length+' élève(s) à placer aux tables':'';
     for(const name of remaining){
-      const b=el('button','seat-pool-label'+(selected===name?' selected':''),name);b.type='button';b.draggable=true;
-      b.ondragstart=e=>startDrag(e,name);b.ondragend=endDrag;b.onclick=()=>{if(!listApplied())return;selected=selected===name?'':name;renderEdit();};
+      const b=el('button','seat-pool-label'+(selectedArea==='tables'&&selected===name?' selected':''),name);b.type='button';b.draggable=true;
+      b.ondragstart=e=>startDrag(e,name);b.ondragend=endDrag;b.onclick=()=>pickLabel('tables',name);
       $('seatPool').append(b);
     }
-    if(!remaining.length)$('seatPool').append(el('span','muted','Tous les élèves sont placés.'));
+    if(!remaining.length)$('seatPool').append(el('span','muted','Tous les élèves sont placés aux tables.'));
   }
-  $('seatPool').ondragover=e=>{if(dragging){e.preventDefault();e.dataTransfer.dropEffect='move';}};
-  $('seatPool').ondrop=e=>{e.preventDefault();unplace(dragging);};
-  $('seatUnassign').onclick=()=>unplace(selected);
+  $('seatPool').ondragover=e=>{if(canEditDrop('tables')){e.preventDefault();e.dataTransfer.dropEffect='move';}};
+  $('seatPool').ondrop=e=>{e.preventDefault();if(canEditDrop('tables'))unplace('tables',dragging);};
+  $('seatUnassign').onclick=()=>unplace(selectedArea,selected);
   $('seatRandom').onclick=()=>{
     if(!listApplied()||!draft.names.length)return;
     if(Object.keys(draft.tables).length&&!confirm('Remplacer les affectations actuelles par une répartition aléatoire ?'))return;
     draft=randomTables(draft,target);selected=dragging='';dirty=true;renderEdit();
-    status('Répartition aléatoire effectuée. Ajustez les places puis enregistrez sur Moodle.');
+    status('Répartition aléatoire aux tables effectuée. Ajustez les places puis enregistrez sur Moodle.');
+  };
+  $('seatRandomPC').onclick=()=>{
+    if(!listApplied()||!half(target)||!draft.names.length)return;
+    if(Object.keys(draft.pcs).length&&!confirm('Remplacer les affectations actuelles aux ordinateurs ?'))return;
+    draft=randomPCs(draft,target);selected=dragging='';dirty=true;renderEdit();
+    status('Répartition aléatoire aux ordinateurs effectuée. Ajustez les places puis enregistrez sur Moodle.');
   };
   function renderEdit(){
     $('seatNames').value=draft?.names.join('\n')||'';
@@ -230,12 +252,11 @@ export function setupSeating({request,canUse}){
     $('seatImportOVH').disabled=!draft||!!editTransfer||groupsManaged;
     renderPool();
     if(!draft)return;
-    $('seatRoom').append(room(target,draft,true,(area,id,name)=>{
-      if($('seatNames').value!==draft.names.join('\n')){const pendingNames=$('seatNames').value;renderEdit();$('seatNames').value=pendingNames;status('Appliquez d’abord la liste modifiée.');return;}
-      if(name&&!draft.names.includes(name))return;
-      draft=assign(draft,area,id,name);dirty=true;renderEdit();status('Modifications non enregistrées.');
-      const selects=[...$('seatRoom').querySelectorAll('select')];selects.find(s=>s.getAttribute('aria-label')===id)?.focus();
-    },new Map(),new Set(),{selected,pickSeat,startDrag,endDrag,dragName:()=>dragging,dropSeat:id=>place(dragging,id)}));
+    $('seatRoom').append(room(target,draft,true,null,new Map(),new Set(),{
+      selected,selectedArea,pickLabel,pickSeat,startDrag,endDrag,canEditDrop,
+      dropSeat:(area,id)=>{if(canEditDrop(area))place(dragging,area,id);},
+      dropZone:area=>{if(canEditDrop(area))unplace(area,dragging);}
+    }));
     $('seatCount').textContent=draft.names.length+' élève(s) · '+Object.keys(draft.tables).length+'/'+tableIds(target).length+' places aux tables'+(half(target)?' · '+Object.keys(draft.pcs).length+'/14 postes PC':'');
   }
   async function loadEdit(key){
@@ -339,7 +360,7 @@ export function setupSeating({request,canUse}){
   }
   function assignedNames(){return new Set([...Object.values(viewPlan.tables),...Object.values(viewPlan.pcs)]);}
   function countView(){
-    return Object.keys(viewPlan.tables).length+' aux tables'+(half(viewKey)?' · '+Object.keys(viewPlan.pcs).length+' aux ordinateurs':'')+' · '+viewPlan.names.filter(n=>!Object.values(viewPlan.tables).includes(n)).length+' sans place aux tables';
+    return Object.keys(viewPlan.tables).length+' aux tables'+(half(viewKey)?' · '+Object.keys(viewPlan.pcs).length+' aux ordinateurs':'')+' · '+viewPlan.names.filter(n=>!Object.values(viewPlan.tables).includes(n)).length+' sans place aux tables'+(half(viewKey)?' · '+unplacedIn(viewPlan,'pcs').length+' sans PC':'');
   }
   function updateViewStatus(message){
     baseStatus=countView()+' · Glissez les étiquettes ou cliquez pour ouvrir le menu.';
@@ -359,9 +380,9 @@ export function setupSeating({request,canUse}){
     if(!canDrop(area))return;
     const name=liveDrag.name;liveDrag=null;changedView(moveLiveSeat(viewPlan,viewKey,area,id,name));
   }
-  function dropFront(){
-    if(!canDrop('tables'))return;
-    const name=liveDrag.name;liveDrag=null;changedView(releaseLiveSeat(viewPlan,'tables',name));
+  function dropZoneLive(area){
+    if(!canDrop(area))return;
+    const name=liveDrag.name;liveDrag=null;changedView(releaseLiveSeat(viewPlan,area,name));
   }
   $('seatViewSave').onclick=async()=>{
     if(!viewLoaded||!viewDirty||viewSaving)return;
@@ -385,7 +406,7 @@ export function setupSeating({request,canUse}){
   function renderView(){
     closeStudentMenu();
     $('seatViewRoom').classList.toggle('original-view',original);
-    $('seatViewRoom').replaceChildren(room(viewKey,viewPlan,false,openStudentMenu,portraits,visible,{original,metrics,availableWidth:Math.max(0,$('seatViewRoom').clientWidth-10),live:viewLoaded,startLiveDrag,endLiveDrag,canDrop,dropLive,dropFront}));
+    $('seatViewRoom').replaceChildren(room(viewKey,viewPlan,false,openStudentMenu,portraits,visible,{original,metrics,availableWidth:Math.max(0,$('seatViewRoom').clientWidth-10),live:viewLoaded,startLiveDrag,endLiveDrag,canDrop,dropLive,dropZoneLive}));
     $('seatPortraitAll').disabled=!assignedNames().size||!!viewTransfer;
     $('seatPortraitHide').disabled=!visible.size;
     $('seatPortraitCompact').disabled=!original;

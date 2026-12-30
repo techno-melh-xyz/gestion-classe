@@ -54,7 +54,7 @@ details p{margin:10px 0}
 @media(max-width:700px){nav{gap:8px}nav strong{width:100%}.line h2,#range{width:100%}#app button{padding:6px 8px;font-size:13px}}
 </style>
 <link rel="stylesheet" href="./planner.css?v=3">
-<link rel="stylesheet" href="./seating.css?v=11">
+<link rel="stylesheet" href="./seating.css?v=12">
 </head>
 <body>
 <main>
@@ -158,7 +158,7 @@ details p{margin:10px 0}
     <button id="seatSave" class="primary">Enregistrer sur Moodle</button>
     <label class="seat-target-label">Classe ou groupe <select id="seatTarget"></select></label>
   </div>
-  <div class="seat-editor-main"><div class="seat-editor-second"><div class="seat-editor-info"><span id="seatCount"></span><span id="seatStatus" role="status"></span></div><div id="seatDragTools" class="seat-drag-tools" hidden><button id="seatRandom" class="primary">Affecter au hasard</button><button id="seatUnassign" disabled>Retirer la place sélectionnée</button><span id="seatDragHint" class="muted" title="Glissez une étiquette vers une table, ou cliquez sur l’étiquette puis sur une place."></span><div id="seatPool" class="seat-pool" aria-label="Élèves à placer" title="Déposez ici une étiquette pour retirer son affectation à une table."></div></div></div><div class="tech-wrap" id="seatRoom"></div></div>
+  <div class="seat-editor-main"><div class="seat-editor-second"><div class="seat-editor-info"><span id="seatCount"></span><span id="seatStatus" role="status"></span></div><div id="seatDragTools" class="seat-drag-tools" hidden><button id="seatRandom" class="primary">Affecter au hasard aux tables</button><button id="seatRandomPC" class="primary" hidden>Affecter au hasard aux ordinateurs</button><button id="seatUnassign" disabled>Retirer la place sélectionnée</button><span id="seatDragHint" class="muted" title="Glissez une étiquette vers une table, ou cliquez sur l’étiquette puis sur une place."></span><div id="seatPool" class="seat-pool" aria-label="Élèves à placer" title="Déposez ici une étiquette pour retirer son affectation à une table."></div></div></div><div class="tech-wrap" id="seatRoom"></div></div>
 </section>
 <section class="board pane settings" id="grouping" hidden>
   <div class="pageTitle"><h2>Répartition des groupes</h2><label>Classe <select id="groupClass"></select></label></div>
@@ -213,7 +213,7 @@ details p{margin:10px 0}
 <footer>Authentification OAuth 2 · Aucun dossier d’élève ni aucune note n’est hébergé dans cette page publique. <a href="https://enseignement.techno-melh.xyz/">Accéder à Moodle</a>.</footer>
 </main>
 <script type="module" src="./moodle-login.js?v=7"></script>
-<script type="module" src="./planning.js?v=20"></script>
+<script type="module" src="./planning.js?v=21"></script>
 </body></html>
 
 

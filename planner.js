@@ -1,6 +1,6 @@
 import {setupMenuSettings} from './student-menu.js?v=2';
-import {setupSeating} from './seating.js?v=8';
-import {setupGrouping} from './grouping.js?v=1';
+import {setupSeating} from './seating.js?v=9';
+import {setupGrouping} from './grouping.js?v=2';
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
   cycle,dateError,lessonError} from './school.js?v=1';
 import {setupDocuments,localFiles,upload} from './documents.js?v=2';

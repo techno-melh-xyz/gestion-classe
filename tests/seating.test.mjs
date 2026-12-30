@@ -156,3 +156,51 @@ test('Import actualisé préserve les groupes existants et laisse les nouveaux �
   assert.deepEqual(roster,{names:['Léa.A','Emma.C'],group1:['Léa.A'],group2:[]});
   assert.deepEqual(unassignedNames(roster),['Emma.C']);
 });
+
+import {randomPCs,unplacedIn,compactPCZone,room} from '../seating.js';
+test('Affectation aléatoire des PC indépendante des tables, 14 postes maximum',()=>{
+  const names=Array.from({length:16},(_,i)=>'Élève.'+i);
+  const plan={names,tables:{T1A:names[0]},pcs:{PC1:names[1]}};
+  const result=randomPCs(plan,'3-4 · Gr 1',()=>.5);
+  assert.deepEqual(result.tables,plan.tables);
+  assert.equal(Object.keys(result.pcs).length,14);
+  assert.equal(new Set(Object.values(result.pcs)).size,14);
+  assert.equal(unplacedIn(result,'pcs').length,2);
+  assert.equal(randomPCs(plan,'3-4'),plan);
+});
+test('Les deux zones libèrent indépendamment tables et PC',()=>{
+  const plan={names:['Léa.A','Paul.B'],tables:{T1A:'Léa.A'},pcs:{PC1:'Léa.A',PC2:'Paul.B'}};
+  const released=releaseLiveSeat(plan,'pcs','Léa.A');
+  assert.deepEqual(released.tables,plan.tables);
+  assert.deepEqual(unplacedIn(released,'pcs'),['Léa.A']);
+  assert.deepEqual(unplacedIn(released,'tables'),['Paul.B']);
+  assert.deepEqual(moveLiveSeat(released,'3-4 · Gr 1','pcs','PC3','Léa.A').pcs,{PC2:'Paul.B',PC3:'Léa.A'});
+});
+test('Zone PC à droite de la CNC sans chevauchement en vue compacte ou originale',()=>{
+  const [x,y,w,h]=compactPCZone;
+  assert.ok(x>52 && x+w<84 && y+h<27);
+  const g=originalGeometry('3-4 · Gr 1',new Map([['Léa.A',{w:220,h:320}]]),1900);
+  const [zx,zy,zw,zh]=g.pcZone;
+  assert.ok(zx>g.cnc[0]+g.cnc[2] && zx+zw<g.pcs[7][0] && zy+zh<g.rows[2] && zw>0 && zh>0);
+});
+test('Rendu des zones : seuls les élèves sans affectation correspondante sont affichés',()=>{
+  // DOM minimal : contrôle des éléments créés et de leurs événements, sans données réelles.
+  const prev=globalThis.document;
+  globalThis.document={createElement(tag){return {tag,className:'',textContent:'',style:{},children:[],
+    append(...children){this.children.push(...children);},setAttribute(){},classList:{add(){},remove(){}}};}};
+  try{
+    const plan={names:['Léa.A','Paul.B'],tables:{T1A:'Léa.A'},pcs:{PC2:'Paul.B'}};
+    const options={live:true,canDrop:area=>area==='pcs',dropZoneLive:area=>drops.push(area),startLiveDrag(){},endLiveDrag(){}};
+    const drops=[];
+    const rendered=room('3-4 · Gr 1',plan,false,()=>{},new Map(),new Set(),options);
+    const table=rendered.children.find(e=>e.className==='tech-front-zone');
+    const pc=rendered.children.find(e=>e.className==='tech-pc-zone');
+    assert.deepEqual(table.children.map(e=>e.textContent),['Paul.B']);
+    assert.deepEqual(pc.children.map(e=>e.textContent),['Léa.A']);
+    pc.ondrop({preventDefault(){}});table.ondrop({preventDefault(){}});
+    assert.deepEqual(drops,['pcs']);
+    assert.ok(!room('3-4',plan,false,()=>{},new Map(),new Set(),options).children.some(e=>e.className==='tech-pc-zone'));
+    const edit=room('3-4 · Gr 1',plan,true,null,new Map(),new Set(),{});
+    assert.ok(edit.children.some(e=>e.className==='tech-pc-zone'));
+  }finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev;}
+});
