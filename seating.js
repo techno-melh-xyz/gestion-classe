@@ -62,7 +62,8 @@ export function randomTables(plan,target,random=Math.random){
   for(let i=names.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}
   return {...plan,tables:Object.fromEntries(tableIds(target).slice(0,names.length).map((id,i)=>[id,names[i]]))};
 }
-function originalGeometry(target,metrics,availableWidth=0){
+export const compactFrontZone=[2,76,14,21];
+export function originalGeometry(target,metrics,availableWidth=0){
   const w=Math.max(156,...[...metrics.values()].map(m=>m.w)),h=Math.max(180,...[...metrics.values()].map(m=>m.h));
   const pcw=half(target)?w+16:108,pch=half(target)?h+36:37,baseTw=2*w+18,th=h+40;
   const minWidth=2*pcw+4*baseTw+158;
@@ -74,7 +75,7 @@ function originalGeometry(target,metrics,availableWidth=0){
   return {w:totalW,h:totalH,cols:[x1,x2,x3,x4],rows:[front,mid,rear],tw,th,pcw,pch,
     pcs:[[12,mid+th+8],[12,mid+th+8+pch],[12,rear+th+8],[12,rear+th+8+pch],[12,top],[12,top+pch],
     [x1,10],[rx,top],[rx,top+pch],[rx,rear+th+8],[rx,rear+th+8+pch],[rx,mid+th+8],[rx,mid+th+8+pch],[rx,bottom]],
-    frontZone:[x1,front+th+5,x4+tw-x1,35],teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,10,Math.min(tw,220),42]};
+    frontZone:[12,front-4,x1-24,bottom+60-(front-4)],teacher:[x1,bottom+24,x4+tw-x1,36],cnc:[x2,10,Math.min(tw,220),42]};
 }
 function px(e,x,y,w,h){Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});return e;}
 const $=id=>document.getElementById(id);
@@ -88,7 +89,7 @@ function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(
   function seat(area,id){
     const value=plan[area][id]||'';
     const wrap=el('div','tech-seat'+(value?' filled':''));
-    if(editable && !half(target)){
+    if(editable && area==='tables'){
       const label=el('button','seat-label'+(value&&value===opts.selected?' selected':''),value||'Libre');label.type='button';
       label.setAttribute('aria-label',id+' : '+(value||'Libre'));
       label.draggable=!!value;
@@ -147,8 +148,9 @@ function room(target,plan,editable,onChange,portraits=new Map(),visible=new Set(
   });
   floor.append(geometry?px(el('div','tech-machine','CNC'),...geometry.cnc):position(el('div','tech-machine','CNC'),34,2,18,6));
   if(opts.live){
-    const zone=geometry?px(el('div','tech-front-zone'),...geometry.frontZone):position(el('div','tech-front-zone'),17,85,66,6);
-    zone.append(el('span','tech-zone-label','Devant les tables'));
+    const zone=geometry?px(el('div','tech-front-zone'),...geometry.frontZone):position(el('div','tech-front-zone'),...compactFrontZone);
+    zone.setAttribute('aria-label','Zone de placement temporaire');
+    zone.title='Déposez ici les étiquettes pour libérer des places aux tables';
     const unplaced=plan.names.filter(name=>!Object.values(plan.tables).includes(name));
     for(const value of unplaced){
       const label=el('button','tech-front-label',value);label.type='button';label.draggable=true;
@@ -176,7 +178,7 @@ export function setupSeating({request,canUse}){
     return true;
   }
   function place(name,id){
-    if(!listApplied()||!name||!draft.names.includes(name))return;
+    if(!listApplied()||!name||!draft.names.includes(name)||!tableIds(target).includes(id))return;
     draft=moveTable(draft,id,name);selected=dragging='';dirty=true;renderEdit();status('Modifications non enregistrées.');
   }
   function unplace(name){
@@ -195,7 +197,7 @@ export function setupSeating({request,canUse}){
     selected=selected===value?'':value;renderEdit();
   }
   function renderPool(){
-    const active=!!draft&&!half(target);
+    const active=!!draft;
     $('seatDragTools').hidden=!active;$('seatPool').replaceChildren();
     $('seatRandom').disabled=!active||!draft.names.length;
     $('seatUnassign').disabled=!active||!Object.values(draft.tables).includes(selected);
@@ -213,7 +215,7 @@ export function setupSeating({request,canUse}){
   $('seatPool').ondrop=e=>{e.preventDefault();unplace(dragging);};
   $('seatUnassign').onclick=()=>unplace(selected);
   $('seatRandom').onclick=()=>{
-    if(!listApplied()||half(target)||!draft.names.length)return;
+    if(!listApplied()||!draft.names.length)return;
     if(Object.keys(draft.tables).length&&!confirm('Remplacer les affectations actuelles par une répartition aléatoire ?'))return;
     draft=randomTables(draft,target);selected=dragging='';dirty=true;renderEdit();
     status('Répartition aléatoire effectuée. Ajustez les places puis enregistrez sur Moodle.');
@@ -222,7 +224,7 @@ export function setupSeating({request,canUse}){
     $('seatNames').value=draft?.names.join('\n')||'';
     $('seatRoom').replaceChildren();
     $('seatSave').disabled=!draft||saving;
-    $('seatApplyNames').disabled=!draft;
+    $('seatApplyNames').disabled=!draft||!!editTransfer;
     $('seatNames').disabled=!draft;
     $('seatImport').disabled=!draft;
     $('seatImportOVH').disabled=!draft||!!editTransfer;
@@ -246,32 +248,38 @@ export function setupSeating({request,canUse}){
       draft=data.seating;rev=data.seatrev;renderEdit();status('Plan chargé depuis Moodle.');
     }catch(e){if(id===generation)status(e.status===422?'Mettez à jour le plugin Moodle Gestion de classe (version 0.2.0-alpha).':e.message);}
   }
-  function applyNames(){
+  function applyNames(text=$('seatNames').value){
     if(!draft)return false;
     try{
-      const names=namesFrom($('seatNames').value);
+      const names=namesFrom(text);
       const keep=area=>Object.fromEntries(Object.entries(draft[area]).filter(([,n])=>names.includes(n)));
       const tables=keep('tables'),pcs=keep('pcs');
       if(Object.keys(tables).length+Object.keys(pcs).length<Object.keys(draft.tables).length+Object.keys(draft.pcs).length&&!confirm('Retirer les affectations des élèves supprimés de la liste ?'))return false;
       draft={names,tables,pcs};selected=dragging='';dirty=true;renderEdit();status('Liste mise à jour. Enregistrez sur Moodle.');return true;
-    }catch(e){status(e.message);return false;}
+    }catch(e){status(e.message);if(namesDialog.open)$('seatNamesError').textContent=e.message;return false;}
   }
   const unsaved=()=>dirty||!!draft&&$('seatNames').value!==draft.names.join('\n');
   selector.onchange=()=>{if(unsaved()&&!confirm('Abandonner les modifications non enregistrées ?')){selector.value=target;return;}loadEdit(selector.value);};
-  $('seatApplyNames').onclick=applyNames;
+  const namesDialog=$('seatNamesDialog');
+  $('seatApplyNames').onclick=()=>{
+    if(!draft||editTransfer)return;
+    $('seatNames').value=draft.names.join('\n');$('seatNamesError').textContent='';
+    namesDialog.showModal();
+  };
+  $('seatNamesConfirm').onclick=()=>{if(applyNames())namesDialog.close();};
+  namesDialog.addEventListener('close',()=>{if(!namesDialog.open){$('seatNames').value=draft?.names.join('\n')||'';$('seatNamesError').textContent='';}});
   $('seatImportOVH').onclick=async()=>{
     if(!draft||editTransfer)return;
     const id=generation;
     try{
-      const transfer=openRoster(target,'names');editTransfer=transfer;$('seatImportOVH').disabled=true;
+      const transfer=openRoster(target,'names');editTransfer=transfer;$('seatImportOVH').disabled=true;$('seatApplyNames').disabled=true;
       status('Autorisez le transfert de la liste dans la fenêtre OVH.');
       const data=await transfer.promise;
       if(id!==generation||!draft)return;
       const names=namesFrom(data.students.map(s=>s.name).join('\n'));
-      $('seatNames').value=names.join('\n');
-      if(applyNames())status(names.length+' élèves importés depuis OVH. Affectez les places et enregistrez sur Moodle.');
+      if(applyNames(names.join('\n')))status(names.length+' élèves importés depuis OVH. Affectez les places et enregistrez sur Moodle.');
     }catch(e){if(id===generation)status(e.message);}
-    finally{if(id===generation){editTransfer=null;$('seatImportOVH').disabled=!draft;}}
+    finally{if(id===generation){editTransfer=null;$('seatImportOVH').disabled=!draft;$('seatApplyNames').disabled=!draft;}}
   };
   $('seatImport').onclick=()=>$('seatFile').click();
   $('seatFile').onchange=async()=>{
@@ -281,7 +289,7 @@ export function setupSeating({request,canUse}){
       const obj=JSON.parse(await file.text());
       if(id!==generation)return;
       if(!Array.isArray(obj.students))throw Error('JSON de l’atelier attendu.');
-      $('seatNames').value=obj.students.map(s=>s.name).join('\n');applyNames();
+      applyNames(obj.students.map(s=>s.name).join('\n'));
     }catch(e){if(id===generation)status(e.message);}
   };
   $('seatSave').onclick=async()=>{
@@ -331,7 +339,7 @@ export function setupSeating({request,canUse}){
   }
   function assignedNames(){return new Set([...Object.values(viewPlan.tables),...Object.values(viewPlan.pcs)]);}
   function countView(){
-    return Object.keys(viewPlan.tables).length+' aux tables'+(half(viewKey)?' · '+Object.keys(viewPlan.pcs).length+' aux ordinateurs':'')+' · '+viewPlan.names.filter(n=>!Object.values(viewPlan.tables).includes(n)).length+' devant les tables';
+    return Object.keys(viewPlan.tables).length+' aux tables'+(half(viewKey)?' · '+Object.keys(viewPlan.pcs).length+' aux ordinateurs':'')+' · '+viewPlan.names.filter(n=>!Object.values(viewPlan.tables).includes(n)).length+' sans place aux tables';
   }
   function updateViewStatus(message){
     baseStatus=countView()+' · Glissez les étiquettes ou cliquez pour ouvrir le menu.';
@@ -447,7 +455,7 @@ export function setupSeating({request,canUse}){
       if(unsaved()&&!confirm('Abandonner les modifications non enregistrées ?'))return false;
       generation++;editTransfer?.cancel();editTransfer=null;return true;
     },
-    close(){generation++;viewGeneration++;editTransfer?.cancel();editTransfer=null;clearPortraits();viewPlan=emptyPlan();viewLoaded=viewDirty=viewSaving=false;liveDrag=null;saving=false;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';status('');$('seatDialog').close();$('seatViewRoom').replaceChildren();}};
+    close(){if(namesDialog.open)namesDialog.close();generation++;viewGeneration++;editTransfer?.cancel();editTransfer=null;clearPortraits();viewPlan=emptyPlan();viewLoaded=viewDirty=viewSaving=false;liveDrag=null;saving=false;draft=null;dirty=false;renderEdit();$('seatCount').textContent='';status('');$('seatDialog').close();$('seatViewRoom').replaceChildren();}};
 }
 
 

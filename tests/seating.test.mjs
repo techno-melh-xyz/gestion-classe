@@ -113,3 +113,24 @@ test('Migration de l’ancien ordre du menu : Trombinoscope en dernière positio
     assert.ok(data.has('gestion-classe:menu-eleve:v2'));
   }finally{if(old===undefined)delete globalThis.localStorage;else globalThis.localStorage=old;}
 });
+
+import {compactFrontZone,originalGeometry} from '../seating.js';
+test('Affectation aléatoire en demi-classe : 12 places et PC conservés',()=>{
+  const names=Array.from({length:14},(_,i)=>'Élève.'+i);
+  const plan={names,tables:{},pcs:{PC1:names[0]}};
+  const result=randomTables(plan,'3-4 · Gr 1',()=>.5);
+  assert.deepEqual(Object.keys(result.tables),tableIds('3-4 · Gr 1'));
+  assert.equal(new Set(Object.values(result.tables)).size,12);
+  assert.deepEqual(result.pcs,plan.pcs);
+});
+test('Zone de dépôt sous PC2 à gauche des tables et du bureau, dans les deux vues',()=>{
+  const [x,y,w,h]=compactFrontZone;
+  assert.ok(y>=75 && x+w<17 && y+h===97);
+  for(const key of ['3-4','3-4 · Gr 1']){
+    const g=originalGeometry(key,new Map([['Élève.A',{w:220,h:320}]]),1900);
+    const [zx,zy,zw,zh]=g.frontZone;
+    assert.ok(zy>=g.pcs[1][1]+g.pch);
+    assert.ok(zx+zw<g.cols[0]);
+    assert.ok(zy+zh===g.teacher[1]+g.teacher[3]);
+  }
+});

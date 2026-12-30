@@ -1,10 +1,7 @@
 .seat-course{display:block;margin:7px auto 2px;padding:4px 9px;font-size:12px;font-weight:650;background:#fff;color:#165569;border:1px solid #b1c9ce;border-radius:6px;cursor:pointer}
-.seat-layout{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px;align-items:start}
-.seat-side label,.seat-side textarea{display:block;width:100%;box-sizing:border-box}.seat-side textarea{min-height:180px;font:inherit;padding:9px;border:1px solid #b6c8cf;border-radius:7px;resize:vertical}.seat-side .end{justify-content:flex-start;flex-wrap:wrap}
 .tech-wrap{overflow:auto;background:#fff;border:1px solid #d5dfe6;border-radius:10px;padding:8px}
 .tech-room{position:relative;min-width:660px;width:100%;aspect-ratio:0.91;max-width:970px;margin:auto;background:#faf9f5;border:2px solid #aeb9bd;border-radius:5px;box-sizing:border-box}
 .tech-room>div{position:absolute;box-sizing:border-box;border-radius:5px}.tech-table{background:#e8cda7;border:1px solid #b69a76;display:flex;flex-direction:column;justify-content:center;padding:3px}.tech-pc{background:#dcebf0;border:1px solid #8aadb9;display:flex;flex-direction:column;justify-content:center;padding:2px}.tech-pc.inactive{opacity:.55}.tech-label{font-size:11px;font-weight:700;color:#32454c;text-align:center;line-height:1.15}.tech-slots{display:flex;gap:3px;flex:1;min-height:0}.tech-seat{flex:1;min-width:0;background:#ffffffc9;border-radius:4px;border:1px dashed #b3bfc1;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:1px}.tech-seat.filled{background:#fff;border:1px solid #7baea4;color:#163f37}.tech-seat select{width:100%;min-width:0;padding:2px;font:inherit;font-size:11px;border:0;background:transparent}.tech-avatar{font-size:15px;line-height:1;font-weight:bold;background:#e4efed;border-radius:50%;width:21px;height:21px;display:grid;place-items:center}.tech-name{font-size:10px;overflow-wrap:anywhere;line-height:1.1;text-align:center}.tech-teacher,.tech-machine{display:grid;place-items:center;text-align:center;background:#e1e5e8;border:1px solid #9aa8ad;color:#2d4856;font-weight:700;font-size:12px}.tech-teacher{background:#d6e5e3}.seat-dialog{width:min(980px,95vw);max-width:95vw}.seat-dialog .tech-room{max-width:780px}.seat-dialog .tech-wrap{max-height:76vh}
-@media(max-width:850px){.seat-layout{grid-template-columns:1fr}.seat-side textarea{min-height:100px}}
 
 /* En demi-classe, conserver une demi-table libre du côté opposé. */
 .tech-slots.half-left,.tech-slots.half-right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
@@ -55,11 +52,24 @@
 #seatDialog #seatViewRoom .tech-room:not(.original-room){width:100%;height:100%;min-width:0;max-width:none;min-height:320px;aspect-ratio:auto}
 #seatDialog #seatViewRoom.original-view{max-height:none}
 #seatDialog .tech-student[draggable=true]{cursor:grab}
-#seatDialog .tech-front-zone{display:flex;align-items:center;gap:5px;padding:4px 7px;overflow-x:auto;overflow-y:hidden;background:#e9f1ea;border:1px dashed #85aaa0;border-radius:6px;white-space:nowrap;box-sizing:border-box}
-.tech-zone-label{font-size:11px;font-weight:650;color:#395e54;flex-shrink:0}
-#app .tech-front-label{font-size:12px;line-height:1.05;font-weight:650;background:#fff;border:1px solid #8eb3aa;color:#214a45;padding:4px 7px;cursor:grab;flex-shrink:0}
-.tech-front-zone.drop-hover{background:#d2f0e2!important;outline:2px solid #0a7967;outline-offset:-1px}
+#seatDialog .tech-front-zone{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:5px;padding:4px;overflow:auto;background:transparent;border:0;box-sizing:border-box}
+#app .tech-front-label{font-size:12px;line-height:1.05;font-weight:650;background:#fff;border:1px solid #8eb3aa;color:#214a45;padding:4px 7px;cursor:grab;flex-shrink:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.tech-front-zone.drop-hover{background:transparent!important;outline:2px dashed #0a7967;outline-offset:-2px}
 #app #studentPortraitDialog{width:max-content;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:14px;overflow:auto}
 #studentPortraitContent{display:flex;justify-content:center;align-items:center;overflow:auto}
 #studentPortraitContent .individual-portrait{display:block;width:auto;height:auto;max-width:none;max-height:none;object-fit:initial;flex-shrink:0}
 @media(max-width:600px){#seatDialog #seatViewRoom .tech-room:not(.original-room){min-width:530px}#app #seatDialog{padding:7px}}
+
+/* Paramètres : commandes et liste d'étiquettes au-dessus du plan, sur toute la largeur. */
+#seating{width:calc(100% - 24px);max-width:none}
+.seat-editor-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.seat-target-label{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seat-editor-info{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:0 0 8px}
+#seatStatus{color:#315c60}
+#seating .tech-room{width:100%;max-width:none;min-width:660px;height:clamp(420px,calc(100dvh - 260px),780px);aspect-ratio:auto}
+#app #seating .seat-label{font-size:clamp(11px,.85vw,15px)}
+#app #seating .tech-seat select{font-size:clamp(11px,.85vw,15px)}
+#seatNamesDialog label{display:block}
+#seatNamesDialog textarea{display:block;width:100%;min-height:180px;max-height:55dvh;resize:vertical;font:inherit;border:1px solid #b6c8cf;border-radius:7px;padding:9px}
+#seatNamesError{color:#a12727}
+@media(max-width:700px){.seat-target-label{margin-left:0}#seating{width:calc(100% - 12px)}}
