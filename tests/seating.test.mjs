@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seatTarget,seatTargets,tableIds,pcIds,emptyPlan,namesFrom,assign} from '../seating.js';
+import {seatTarget,seatTargets,tableIds,pcIds,emptyPlan,namesFrom,assign,halfSeatSide} from '../seating.js';
 test('Reconnaissance des classes et groupes PRONOTE',()=>{
   assert.equal(seatTarget('TECHNOLOGIE - 3-5'),'3-5');
   assert.equal(seatTarget('TECHNOLOGIE - [4-3_GR 1] - <4-3> Gr 1'),'4-3 · Gr 1');
@@ -30,4 +30,8 @@ test('Import des seuls libellés, contrôle des doublons et formes',()=>{
   assert.deepEqual(namesFrom("Élève.A\nAnne-Marie.B"),['Élève.A','Anne-Marie.B']);
   assert.throws(()=>namesFrom("Élève.A\nélève.a"));
   assert.throws(()=>namesFrom("Nom Complet"));
+});
+
+test('Places de demi-classe de gauche à droite, sur les trois rangées',()=>{
+  assert.deepEqual([0,1,2,3].map(halfSeatSide),['left','right','left','right']);
 });

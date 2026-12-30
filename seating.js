@@ -11,6 +11,8 @@ export function seatTarget(label,known=''){
   return seatTargets.includes(key)?key:'';
 }
 export const half=target=>target.includes(' · Gr ');
+// Vue depuis le bureau : extérieur gauche, allée centrale, allée centrale, extérieur droit.
+export const halfSeatSide=col=>col%2===0?'left':'right';
 export const tableIds=target=>Array.from({length:12},(_,i)=>half(target)?['T'+(i+1)+'A']:['T'+(i+1)+'A','T'+(i+1)+'B']).flat();
 export const pcIds=target=>half(target)?Array.from({length:14},(_,i)=>'PC'+(i+1)):[];
 export const emptyPlan=()=>({names:[],tables:{},pcs:{}});
@@ -52,7 +54,7 @@ function room(target,plan,editable,onChange){
       const n=row*4+col+1;
       const desk=position(el('div','tech-table'),[17,33,53,69][col],[73,50,27][row],14,11);
       desk.append(el('div','tech-label','T'+n));
-      const slots=el('div','tech-slots');slots.append(seat('tables','T'+n+'A'));
+      const slots=el('div','tech-slots'+(half(target)?' half-'+halfSeatSide(col):''));slots.append(seat('tables','T'+n+'A'));
       if(!half(target))slots.append(seat('tables','T'+n+'B'));
       desk.append(slots);floor.append(desk);
     }
