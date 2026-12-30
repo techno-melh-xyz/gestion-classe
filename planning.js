@@ -1,7 +1,7 @@
 import {seatTarget} from './seating.js?v=11';
 import {fetchCalendar} from './moodle-login.js?v=7';
 import {day,monday,weekOf,date,paris,today,holidays,kind,cycle,hours,timetable} from './school.js?v=1';
-import {setupPlanner,rules} from './planner.js?v=13';
+import {setupPlanner,rules} from './planner.js?v=14';
 const $ = id => document.getElementById(id);
 const current=()=>weekOf(today());
 // Les semaines scolaires déterminent les cours. Le jeudi fixe l’année ISO.
@@ -78,7 +78,7 @@ function render(w){
   }
   $('source').textContent=actual?$('notice').textContent+' · Calendrier · Horaires de Paris':
     (events?'Aucun événement importé cette semaine. ':'')+
-    (holidays.has(week)?'Vacances scolaires.':'Horaires types prévisionnels · Réglables dans Paramètres → Classes.')+
+    (holidays.has(week)?'Vacances scolaires.':'Horaires types prévisionnels · Réglables dans Paramètres → Calendrier et horaires → Horaires.')+
     (week===16?' Changements ponctuels du 15 au 18 décembre 2026.':'');
 }
 for(let w=1;w<=44;w++){

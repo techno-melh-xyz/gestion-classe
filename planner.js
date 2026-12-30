@@ -1,4 +1,5 @@
 import {setupMenuSettings} from './student-menu.js?v=2';
+import {PageHistory} from './page-history.js?v=1';
 import {setupSeating} from './seating.js?v=11';
 import {setupGrouping} from './grouping.js?v=4';
 import {classes,groups,defaultRules,labelOf,day,start,monday,weekOf,ymd,date,today,holidays,
@@ -205,36 +206,46 @@ export function setupPlanner({weekData,goWeek,refresh}){
   window.addEventListener('online',retry);
 
   let page='schedule', editing=null, gantt=true, pending=null;
-  function seatMenu(open){
-    $('seatMenuToggle').setAttribute('aria-expanded',String(open));
-    $('seatSubmenu').hidden=!open;
+  const pageHistory=new PageHistory('schedule');
+  function subMenu(name,open){
+    $(name+'MenuToggle').setAttribute('aria-expanded',String(open));
+    $(name+'Submenu').hidden=!open;
   }
   function menu(open){
     $('settings').setAttribute('aria-expanded',open);
     $('submenu').hidden=!open;
-    if(!open)seatMenu(false);
+    if(!open){subMenu('seat',false);subMenu('calendar',false);}
   }
   $('settings').onclick=()=>menu($('submenu').hidden);
-  $('seatMenuToggle').onclick=()=>seatMenu($('seatSubmenu').hidden);
+  for(const name of ['seat','calendar'])$(name+'MenuToggle').onclick=()=>{
+    const open=$(name+'Submenu').hidden;
+    subMenu(name==='seat'?'calendar':'seat',false);
+    subMenu(name,open);
+  };
   document.addEventListener('click',e=>{if(!e.target.closest('.dropdown'))menu(false);});
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && !$('submenu').hidden){
-      if(!$('seatSubmenu').hidden){seatMenu(false);$('seatMenuToggle').focus();}
+      const open=['seat','calendar'].find(name=>!$(name+'Submenu').hidden);
+      if(open){subMenu(open,false);$(open+'MenuToggle').focus();}
       else{menu(false);$('settings').focus();}
     }
   });
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-  function show(id,w){
+  function show(id,w,back=false){
     if(page==='grouping' && id===page){menu(false);return;}
     if(page==='seating' && id!==page && !seating.canLeave())return;
     if(page==='grouping' && id!==page && !grouping.canLeave())return;
     menu(false);
+    if(page!==id){
+      if(back)pageHistory.commitBack();
+      else pageHistory.visit(page,id);
+    }
     page=id;
     if(id!=='calendar')pending=null;
     for(const pane of document.querySelectorAll('.pane'))pane.hidden=pane.id!==id;
     for(const b of document.querySelectorAll('nav button'))b.removeAttribute('aria-current');
     $(id==='schedule'?'home':id==='plan'?'planner':'settings').setAttribute('aria-current','page');
-    if(id==='schedule')goWeek(w);
+    if(id==='schedule'){if(back&&w===undefined)refresh();else goWeek(w);}
     if(id==='plan')renderPlan();
     if(id==='classes')classFields(state.rules);
     if(id==='seating')seating.show();
@@ -250,6 +261,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
   $('planner').onclick=()=>show('plan');
   $('home').onclick=()=>show('schedule');
   document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
+  document.querySelectorAll('.pane .page-back').forEach(b=>b.onclick=()=>show(pageHistory.previous(),undefined,true));
   for(const n of [1,2]){
     const row=node('fieldset','','semester');
     row.append(node('legend',n===1?'1ᵉʳ semestre':'2ᵉ semestre'));
@@ -621,6 +633,7 @@ export function setupPlanner({weekData,goWeek,refresh}){
       $('pdfHelp').textContent=localHelp;
       signal('local','Enregistrement sur cet ordinateur uniquement. Après installation du plugin, reconnectez-vous avec la synchronisation pour importer votre planning.');
     }
+    pageHistory.clear();page='schedule';
     show('schedule',weekOf(today()));
     if(cloud){
       cloud.load();

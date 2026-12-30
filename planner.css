@@ -138,9 +138,16 @@ body:has(dialog[open]){overflow:hidden}
 
 /* Sous-menu repliable des plans de classe. */
 #app #submenu{width:242px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 76px);overflow:auto}
-#app #seatMenuToggle{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#seatMenuToggle::after{content:"▸";font-size:13px;color:#527078}
-#seatMenuToggle[aria-expanded=true]::after{content:"▾"}
-#app #seatMenuToggle[aria-expanded=true]{background:#e2f2eb;color:#075e54}
-#seatSubmenu{margin:2px 0 5px 10px;padding-left:7px;border-left:2px solid #d5e0e7}
-#app #seatSubmenu :is(button,.submenu-link){padding:8px 8px;font-size:13px}
+#app :is(#seatMenuToggle,#calendarMenuToggle){display:flex;align-items:center;justify-content:space-between;gap:8px}
+:is(#seatMenuToggle,#calendarMenuToggle)::after{content:"▸";font-size:13px;color:#527078}
+:is(#seatMenuToggle,#calendarMenuToggle)[aria-expanded=true]::after{content:"▾"}
+#app :is(#seatMenuToggle,#calendarMenuToggle)[aria-expanded=true]{background:#e2f2eb;color:#075e54}
+:is(#seatSubmenu,#calendarSubmenu){margin:2px 0 5px 10px;padding-left:7px;border-left:2px solid #d5e0e7}
+#app :is(#seatSubmenu,#calendarSubmenu) :is(button,.submenu-link){padding:8px 8px;font-size:13px}
+
+/* Retour aux écrans précédents sans ajouter une ligne de commandes. */
+#app .page-back{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;background:#f4f6f7;color:#244451;font-size:13px;border:1px solid #cbd6db;padding:6px 10px}
+#app .page-back:hover{background:#def6ef;color:#075e54}
+#app .page-back span{font-size:17px;line-height:1}
+.pageTitle:has(>.page-back){justify-content:flex-start;gap:10px}
+#plan .pageTitle #createLesson,#grouping .pageTitle>label{margin-left:auto}
